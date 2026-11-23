@@ -57,6 +57,8 @@ package.json 里声明**的包：本机靠 `node_modules/@deepseek-ai` 的 junct
 "dsh": { "profile": { "bundles": ["…", "dsh-report-ledger", "dsh-report-ledger-dev"] } }
 ```
 
+⚠️ **`link:` 不一定能解析到宿主包（2026-11-23 本机实测）。** 插件 `lib/index.js` 静态 import `@deepseek-ai/dsh-tools` 与 `@deepseek-ai/dsh-workspace`，这两份由 profile 的祖先 `node_modules`（上面说的那层 junction 映射）提供。本机那一层里没有 `@deepseek-ai`（只有一条指向已不存在目录的死链），于是 `link:` 进 profile 的包在启动时报 `Cannot find package '@deepseek-ai/dsh-workspace'`：只有**位于 profiles 树内**的包，其 `@deepseek-ai/*` 依赖才会被路由到安装层，linked 包走另一条路由（要求祖先 `package.json` 把它们声明为 `peerDependencies`）。做提示词 A/B 时的可行做法：把包**字节相同地复制**进 `profiles/<name>/node_modules/`（`lib/` 的 sha256 与检出一致），profile 其余部分不动。第二个坑：写出的 `package.json` 带 BOM 时宿主 `JSON.parse` 直接报错——Windows PowerShell 5.1 的 `Out-File -Encoding utf8` 就带 BOM，改用 `[IO.File]::WriteAllText($path, $json, [Text.UTF8Encoding]::new($false))`（或 PS 7 的 `utf8NoBOM`）写入。
+
 附加包自己是一个插件包（构建到 `dev/bundle/lib/`，约 60 KB）：它按路径导入主包的 `lib/index.js`，但不复制宿主代码；patch 只插一行 `report-ledger-dev`（`name: dsh-report-ledger-dev`），**不再禁用 release 行**。两张卡都选中时，release 行挂载宿主半并把 `reportLedger` 服务发布出来，dev 行在 `inject` 里等这个服务，叠加 `dev_*` 工具与提示词段——**纯附加，不是替换**。
 
 这样做的直接好处是浏览器半：客户端 bundle 由 release 行声明，dev 行禁用 release 行时整个客户端半不会被服务（页面上没有「汇报」标签页）。纯附加之后两张卡同时启用，release 行的 `lib/client.js` 照常经 `/plugins/dsh-report-ledger/client.js` 服务。
