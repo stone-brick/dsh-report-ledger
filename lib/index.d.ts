@@ -1513,6 +1513,30 @@ declare class ReportService {
    */
   flushForAgent(sessionId: string): Promise<readonly DeliveryOutcome[]>;
   /**
+   * Tell one session about reports addressed to it that it has never answered.
+   *
+   * This is the cold-start half of adoption. A fresh context has no memory of a
+   * hand-off delivered before it existed, and a listing shows it a ledger that
+   * says nothing about *this* agent — which is exactly when a session surveys the
+   * ledger once and leaves. Naming the reports gives the first step something to
+   * act on that a summary count cannot.
+   *
+   * Deliberately narrower than a status line:
+   *
+   *  - only ADDRESSED recipients. A carbon copy is context, not a debt: nagging
+   *    every cc would teach the reader that this notice is noise.
+   *  - only reports that are still open and carry no receipt from this session,
+   *    so it can never ask for work already done.
+   *  - nothing at all when nothing is owed. An empty reminder on every session is
+   *    the fastest way to make the whole channel ignorable.
+   *
+   * It is injected, not recorded: no hop, no delivery, nothing for `report_check`
+   * to reconcile. The notice is a prompt, not a fact about the ledger.
+   * @param sessionId - the session that just became resident.
+   * @returns whether a notice was injected.
+   */
+  noticeForAgent(sessionId: string): Promise<boolean>;
+  /**
    * Deliver every held hand-off owed to any of these sessions, in one ledger pass.
    *
    * The pass is shared on purpose. A delivery sweep used to be per session: the

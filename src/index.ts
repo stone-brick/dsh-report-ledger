@@ -1686,9 +1686,20 @@ export function mountHost(ctx: Context, config?: Config): HostHalf {
     // A resident id is exactly what the corpus cache cannot have seen yet, so
     // drop it before the tab can ask for that session's timeline.
     host.invalidateSessionListing?.()
-    void service.flushForAgent(sessionId).catch((error: unknown) => {
-      ctx.logger?.warn?.(`report-ledger: deferred delivery to ${sessionId} failed: ${String(error)}`)
-    })
+    // The notice goes first and the pump is chained after it, not started beside
+    // it: a notice describes hand-offs delivered to an earlier context that were
+    // never answered, and it must not race the digest this creation is about to
+    // deliver and then name it a second time. Neither step may fail agent
+    // creation, so each failure is logged where it happens and the pump still runs.
+    void service.noticeForAgent(sessionId)
+      .catch((error: unknown) => {
+        ctx.logger?.warn?.(`report-ledger: outstanding-report notice for ${sessionId} failed: ${String(error)}`)
+      })
+      .then(async () => {
+        await service.flushForAgent(sessionId).catch((error: unknown) => {
+          ctx.logger?.warn?.(`report-ledger: deferred delivery to ${sessionId} failed: ${String(error)}`)
+        })
+      })
     return undefined
   })
 
