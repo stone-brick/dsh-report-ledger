@@ -158,7 +158,7 @@ check('protocol names who else can make it resident again', PROTOCOL.includes('�
 // looks when deciding whether to call the tool at all.
 check('peer_wake says a wake spends no peer budget',
   toolsSource.includes('the wake spends no peer budget'))
-check('peer_start says it cannot recall an existing session',
+check('peer_start says it cannot wake an existing session',
   toolsSource.includes('cannot wake an existing session'))
 check('protocol says an absent recipient means smaller scope or a takeover',
   PROTOCOL.includes('切到一轮能交付'))
