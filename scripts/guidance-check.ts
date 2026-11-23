@@ -3,6 +3,8 @@
 // across scripts and `filter` silently resolves to the DOM's window.filter.
 // Emitted as nothing; it exists so `tsc` treats the file as its own module.
 export {}
+
+import { readFileSync } from 'node:fs'
 /**
  * Deterministic checks for the role-aware prompt sections.
  *
@@ -39,6 +41,38 @@ const noSession = ctxWith(undefined)
 
 const rootText = partnershipText(root)
 const childText = partnershipText(child)
+
+// The capability catalogue moved into the tool descriptions, which the model
+// reads on every request and which cannot go stale against the code. Two facts
+// that used to live only in the protocol therefore move their assertion here:
+// read the source as text, because importing `tools.ts` needs the host package
+// layer (`test:tools`), and this suite must stay portable.
+const toolsSource = readFileSync(new URL('../src/report/tools.ts', import.meta.url), 'utf8')
+
+// ---- the protocol opens with decision rules, not with capabilities --------
+// The ordering is the fix: a model picks a tool from the situation in front of
+// it, so the situations have to come before anything that reads like a manual.
+const decisionAt = PROTOCOL.indexOf('## 什么时候用')
+const conventionsAt = PROTOCOL.indexOf('六条行为约定')
+check('protocol has a decision section', decisionAt >= 0)
+check('the decision section comes before the conventions',
+  decisionAt >= 0 && conventionsAt > decisionAt)
+// The boundary against the native delegation tool is the rule the old text never
+// stated, and the one the observed sessions got wrong.
+check('the decision section draws the subagent boundary',
+  PROTOCOL.includes('不必建账') && PROTOCOL.includes('`subagent`'))
+check('the decision section covers two sessions on the same checkout',
+  PROTOCOL.includes('同一仓库') && PROTOCOL.includes('`report_list` 查'))
+check('the decision section covers an arriving digest',
+  PROTOCOL.includes('[report R-xxxx — addressed to you]'))
+// Cross-references into the conventions are by number; a renumber that misses
+// them would leave the decision section pointing at nothing.
+for (const n of ['3. ', '4. ', '6. ']) check(`convention ${n.trim()} exists`, PROTOCOL.includes(`\n${n}`))
+check('the decision section points at the conventions it relies on',
+  PROTOCOL.includes('约定 3、4') && PROTOCOL.includes('约定 6'))
+// The catalogue must not grow back: every tool name is now an index entry (one
+// line), and the whole section stays small enough to be read rather than skimmed.
+check('the protocol stays a short read', PROTOCOL.split('\n').length <= 32)
 
 // ---- the protocol names every tool ---------------------------------------
 for (const tool of [
@@ -119,9 +153,13 @@ check('protocol says only the starter can wake a peer',
 check('protocol says a wake is only meaningful while the ledger owes it something',
   PROTOCOL.includes('仅当账本还欠它投递'))
 check('protocol names who else can make it resident again', PROTOCOL.includes('人或宿主把它恢复'))
-check('protocol says a wake spends no peer budget', PROTOCOL.includes('不占同伴名额'))
-check('protocol says peer_start cannot recall an existing session',
-  PROTOCOL.includes('唤不回已存在的会话'))
+// Both facts now live in the tool descriptions rather than in the protocol: a
+// model reads them on every request, and the description is the place a reader
+// looks when deciding whether to call the tool at all.
+check('peer_wake says a wake spends no peer budget',
+  toolsSource.includes('the wake spends no peer budget'))
+check('peer_start says it cannot recall an existing session',
+  toolsSource.includes('cannot wake an existing session'))
 check('protocol says an absent recipient means smaller scope or a takeover',
   PROTOCOL.includes('切到一轮能交付'))
 check('protocol says untracked word-of-mouth never enters the path',
