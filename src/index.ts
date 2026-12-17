@@ -28,10 +28,7 @@
  * @module dsh-report-ledger
  */
 
-import type { Context } from '@deepseek-ai/cordis'
-// Type-only imports: they pull each host service's Context augmentation into
-// scope so `ctx.tools` / `ctx.systemPrompt` / `ctx.agents` are typed. They are
-// erased at build time and never become a runtime dependency.
+import { Context } from '@deepseek-ai/cordis'
 import type {} from '@deepseek-ai/dsh-tools'
 import type {} from '@deepseek-ai/dsh-system-prompt'
 import type {} from '@deepseek-ai/dsh-agent'
@@ -116,28 +113,28 @@ interface ProjectionBlockLike {
 }
 
 /**
- * Structural face of the persisted projection cache (`ctx.sessionProjectionCache`).
+ * Structural face of the projection registry's zero-I/O cache reader
+ * (`ctx.sessionProjections.getProjectionsFromCache`). As of DSH 0.3 the
+ * `cachedSnapshot` / `cachedPredecessorTitle` readers are gone from
+ * `sessionProjectionCache`; the registry answers from the stored checkpoints
+ * without a log read, which is the same cost class the title path was built for.
  *
- * Optional, and worth reaching for because of one property the docs state and the
- * measurements confirm: a read is served from the domain's in-memory tables, so it
- * costs no I/O and no log decoding. Its rows are a checkpoint of each session's
- * projections — possibly stale by a checkpoint, never wrong, and identified by the
- * session's lifecycle — which is exactly the trade a display title wants.
+ * Optional: a deployment that composes no projection registry falls back to the
+ * expensive title snapshot path below.
  */
-interface SessionProjectionCacheLike {
+interface SessionProjectionReaderLike {
   /**
    * Whole values viewed straight from the stored rows.
    * @param meta - the listed session's header (identity witness, no log read).
    * @param keys - projection keys the caller needs.
+   * @param options - `acceptLowerFormatVersion` also accepts earlier-format titles.
    * @returns the block, or `undefined` when no usable row exists.
    */
-  cachedSnapshot?(meta: never, keys?: readonly string[]): ProjectionBlockLike | undefined
-  /**
-   * A predecessor checkpoint's title, for rows that lag their log.
-   * @param meta - the authoritative listed header.
-   * @returns a title-only block, or `undefined`.
-   */
-  cachedPredecessorTitle?(meta: never): ProjectionBlockLike | undefined
+  getProjectionsFromCache?(
+    meta: never,
+    keys?: readonly string[],
+    options?: { readonly acceptLowerFormatVersion?: boolean },
+  ): ProjectionBlockLike | undefined
 }
 
 /** Structural face of the live title service (`ctx.sessionTitle`). */
@@ -156,6 +153,8 @@ interface WebServerLike {
     kind: 'exact'
     path: string
     handler: (request: never, response: never) => void | Promise<void>
+    /** DSH 0.3 defaults an omitted rule to `required`; these routes are read-only and were anonymous. */
+    auth?: 'anonymous' | 'required' | 'deny'
   }): () => void
 }
 
@@ -977,8 +976,8 @@ function buildHost(ctx: Context): HostBundle {
   // plugin's `inject` list: a deployment that composes neither still gets titles,
   // they just come from the bounded expensive path below.
   const titleFace = (): SessionTitleFaceLike | undefined => ctx.get('sessionTitle') as SessionTitleFaceLike | undefined
-  const projectionCache = (): SessionProjectionCacheLike | undefined =>
-    ctx.get('sessionProjectionCache') as SessionProjectionCacheLike | undefined
+  const projectionReader = (): SessionProjectionReaderLike | undefined =>
+    ctx.get('sessionProjections') as SessionProjectionReaderLike | undefined
 
   // The corpus listing, reused briefly and never run twice at once.
   //
@@ -1051,19 +1050,12 @@ function buildHost(ctx: Context): HostBundle {
    * @param header - the listed session's raw header.
    * @returns the answer, when there was one.
    */
-  const cachedTitle = (cache: SessionProjectionCacheLike, header: unknown): { readonly title?: string } | undefined => {
+  const cachedTitle = (reader: SessionProjectionReaderLike, header: unknown): { readonly title?: string } | undefined => {
     let block: ProjectionBlockLike | undefined
     try {
-      block = cache.cachedSnapshot?.(header as never, ['title'])
+      block = reader.getProjectionsFromCache?.(header as never, ['title'], { acceptLowerFormatVersion: true })
     } catch {
       block = undefined
-    }
-    if (block?.values === undefined) {
-      try {
-        block = cache.cachedPredecessorTitle?.(header as never)
-      } catch {
-        block = undefined
-      }
     }
     if (block?.values === undefined) return undefined
     const value = block.values['title']
@@ -1091,11 +1083,11 @@ function buildHost(ctx: Context): HostBundle {
    *
    *  1. **A resident session** answers from `sessionTitle` — a synchronous fold of
    *     the live projection state. Never worth decoding a log for.
-   *  2. **`sessionProjectionCache`** answers from its in-memory tables using the
-   *     header the listing just returned. Zero I/O, and the row is a checkpoint of
-   *     this very session's `title` projection, so it is possibly stale by a
-   *     checkpoint and never wrong — the same answer the product's own session
-   *     list shows for that row.
+   *  2. **`sessionProjections.getProjectionsFromCache`** answers from its stored
+   *     checkpoints using the header the listing just returned. Zero I/O, and the
+   *     row is a checkpoint of this very session's `title` projection, so it is
+   *     possibly stale by a checkpoint and never wrong — the same answer the
+   *     product's own session list shows for that row.
    *  3. **A remembered answer** from the last time the expensive path ran, inside
    *     {@link TITLE_FALLBACK_TTL_MS}. Negative answers count: without them the
    *     sessions the cache cannot serve are re-decoded on every poll.
@@ -1117,7 +1109,7 @@ function buildHost(ctx: Context): HostBundle {
     const wanted = [...new Set(ids)]
     if (wanted.length === 0) return titles
     const live = titleFace()
-    const cache = projectionCache()
+    const reader = projectionReader()
     const pending: string[] = []
     const needHeader: string[] = []
     for (const id of wanted) {
@@ -1136,7 +1128,7 @@ function buildHost(ctx: Context): HostBundle {
       }
       needHeader.push(id)
     }
-    if (needHeader.length > 0 && cache !== undefined) {
+    if (needHeader.length > 0 && reader !== undefined) {
       // The listing is shared with the timeline that is asking, so this is free on
       // the request path; on the tool path it is one walk per reuse window, which
       // is still an order of magnitude cheaper than one log decode. It is only
@@ -1150,7 +1142,7 @@ function buildHost(ctx: Context): HostBundle {
       }
       for (const id of needHeader) {
         const header = headerById.get(id)
-        const answered = header === undefined ? undefined : cachedTitle(cache, header)
+        const answered = header === undefined ? undefined : cachedTitle(reader, header)
         if (answered === undefined) {
           pending.push(id)
           continue
@@ -1561,7 +1553,10 @@ const INSTANCE_WAIT_MS = 250
 function claimInstanceSlot(ctx: Context): boolean {
   const scope = globalThis as unknown as { [LIVE_INSTANCES]?: WeakMap<object, number> }
   const slots = scope[LIVE_INSTANCES] ?? (scope[LIVE_INSTANCES] = new WeakMap<object, number>())
-  const key = (ctx.root as object | undefined) ?? (ctx as unknown as object)
+  // Cordis 4 gates every context property read behind `inject` (the old
+  // `ctx.root` getter is gone); the root context is reached by symbol instead.
+  const root = ctx[Context.root] as object | undefined
+  const key = root ?? (ctx as unknown as object)
   if ((slots.get(key) ?? 0) > 0) return false
   slots.set(key, 1)
   ctx.effect(() => () => {
@@ -1751,9 +1746,9 @@ export function mountHost(ctx: Context, config?: Config): HostHalf {
       // did register, in reverse, before letting the fiber report the failure.
       const registered: (() => void)[] = []
       try {
-        registered.push(webServer.register({ kind: 'exact', path: REPORT_PATH, handler: createReportHandler(deps) as never }))
-        registered.push(webServer.register({ kind: 'exact', path: TIMELINE_PATH, handler: createTimelineHandler(deps) as never }))
-        registered.push(webServer.register({ kind: 'exact', path: WORKTREES_PATH, handler: createWorktreesHandler(deps) as never }))
+        registered.push(webServer.register({ kind: 'exact', path: REPORT_PATH, auth: 'anonymous', handler: createReportHandler(deps) as never }))
+        registered.push(webServer.register({ kind: 'exact', path: TIMELINE_PATH, auth: 'anonymous', handler: createTimelineHandler(deps) as never }))
+        registered.push(webServer.register({ kind: 'exact', path: WORKTREES_PATH, auth: 'anonymous', handler: createWorktreesHandler(deps) as never }))
       } catch (error) {
         for (const dispose of registered.reverse()) dispose()
         throw error

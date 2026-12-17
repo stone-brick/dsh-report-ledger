@@ -508,7 +508,7 @@ interface WiringOptions {
   readonly listSessions?: () => Promise<readonly unknown[]>
   readonly readTitleSnapshots?: (ids: readonly string[], signal?: AbortSignal) => Promise<readonly unknown[]>
   /**
-   * The persisted projection cache, in the two faces this plugin reads.
+   * The persisted projection registry's zero-I/O reader, as DSH 0.3 exposes it.
    *
    * A fixture rather than the real service because what is being pinned is the
    * ROUTE a title takes, not the cache: the assertion is that the timeline asks
@@ -516,7 +516,7 @@ interface WiringOptions {
    * decoding every session log on every poll.
    */
   readonly projectionCache?: {
-    snapshot?: (header: unknown, keys?: readonly string[]) => { readonly values?: Record<string, unknown> } | undefined
+    snapshot?: (header: unknown, keys?: readonly string[], options?: { readonly acceptLowerFormatVersion?: boolean }) => { readonly values?: Record<string, unknown> } | undefined
     predecessor?: (header: unknown) => { readonly values?: Record<string, unknown> } | undefined
   }
   /** The live title service, so the resident-session route can be isolated too. */
@@ -556,8 +556,7 @@ const wiring = (options: WiringOptions = {}) => {
   const projectionCache = options.projectionCache === undefined
     ? undefined
     : {
-        cachedSnapshot: options.projectionCache.snapshot,
-        cachedPredecessorTitle: options.projectionCache.predecessor,
+        getProjectionsFromCache: options.projectionCache.snapshot,
       }
   const titleService = options.titleService
   const effect = (fn: () => (() => void)): (() => void) => {
@@ -578,7 +577,7 @@ const wiring = (options: WiringOptions = {}) => {
     },
     get: (name: string) => {
       if (name === 'sessionQuery') return sessionQuery
-      if (name === 'sessionProjectionCache') return projectionCache
+      if (name === 'sessionProjections') return projectionCache
       if (name === 'sessionTitle') return titleService
       return undefined
     },
