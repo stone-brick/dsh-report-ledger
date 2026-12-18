@@ -438,8 +438,13 @@ interface SessionControllerLike {
 function sessionErrorText(error: unknown): string {
   if (error !== null && typeof error === 'object') {
     const fields = error as Record<string, unknown>
-    if (typeof fields.code === 'string') return fields.code
-    if (typeof fields.message === 'string') return fields.message
+    const code = typeof fields.code === 'string' ? fields.code : undefined
+    const message = typeof fields.message === 'string' ? fields.message : undefined
+    if (code !== undefined && message !== undefined && message !== '') {
+      return message === code ? code : `${code}: ${message}`
+    }
+    if (code !== undefined) return code
+    if (message !== undefined) return message
   }
   return String(error)
 }
@@ -799,7 +804,7 @@ const SESSION_LISTING_TTL_MS = 15_000
  * promptly a due retry is noticed; it is not an attempt rate. A sweep runs only
  * while {@link ReportService.hasDeliveryTrouble} is true.
  */
-/** Dynamic-context order: after the host's runtime facts band (≤220). */
+/** Fallback context order for hosts without getContextOrder (0.3 uses PLUGIN_CLIS + 1, i.e. 221). */
 const NOTICE_CONTEXT_ORDER = 300
 
 const DELIVERY_RETRY_SWEEP_MS = 30_000
@@ -1329,6 +1334,53 @@ async function readDetail(id: string): Promise<ReportDetail | undefined> {
 export function buildPeerHost(ctx: PeerHostContext, host: HostBundle): PeerHost {
   const presets = (): AgentPresetsLike | undefined => ctx.get('agentPresets') as AgentPresetsLike | undefined
   const defaultModel = (): AgentDefaultModelLike | undefined => ctx.get('agentDefaultModel') as AgentDefaultModelLike | undefined
+  /** In-flight cold resumes by session id: concurrent wakes share one attempt. */
+  const resumeInFlight = new Map<string, Promise<{ id: string }>>()
+  const resumePeerNow = async (input: { sessionId: string; startedBy: string }): Promise<{ id: string }> => {
+    // On web/desktop profiles the official session controller already knows
+    // how to resume an ordinary Session from its recorded preset and keeps it
+    // resident like the GUI does. It also does not need the starter to be
+    // online, which lifts the old limitation for those profiles. Any refusal
+    // falls through to the existing direct resume below.
+    let controllerFailure: string | undefined
+    const controller = ctx.get('sessionController') as SessionControllerLike | undefined
+    if (controller !== undefined && typeof controller.resolveAgent === 'function') {
+      try {
+        const resolved = await controller.resolveAgent(input.sessionId as never)
+        if (resolved.agent !== undefined) return { id: String(resolved.agent.id) }
+        controllerFailure = sessionErrorText(resolved.error ?? 'no agent')
+      } catch (error) {
+        controllerFailure = sessionErrorText(error)
+      }
+    }
+    const starter = ctx.agents.get(input.startedBy as never)
+    if (starter === undefined) {
+      throw new Error(
+        `the session that started it (${input.startedBy}) is no longer resident, so the peer has no composition `
+        + 'and no model route to be resumed under'
+        + (controllerFailure === undefined ? '' : ` (session controller: ${controllerFailure})`),
+      )
+    }
+    const resume = ctx.agents.resume
+    if (typeof resume !== 'function') {
+      throw new Error(
+        'this harness build exposes no agent-resume entry (ctx.agents.resume), so a non-resident session cannot be loaded',
+      )
+    }
+    if (ctx.get('sessionPersistence') === undefined) {
+      throw new Error(
+        'this deployment composes no session persistence, so a non-resident session cannot be loaded from disk',
+      )
+    }
+    const handle = await resume.call(ctx.agents, {
+      resumeSessionId: input.sessionId as never,
+      agentOptions: peerRoute(starter, defaultModel()) as never,
+      setup: (agentCtx: Context) => {
+        presets()?.composeFrom(agentCtx, starter.ctx)
+      },
+    })
+    return { id: String(handle.agent.id) }
+  }
   return {
     selfCwd(sessionId: string): string | undefined {
       const session = ctx.agents.get(sessionId as never)?.session
@@ -1450,50 +1502,15 @@ export function buildPeerHost(ctx: PeerHostContext, host: HostBundle): PeerHost 
      * @param input - the persisted session, and the live starter to compose it from.
      * @returns the resumed session id.
      */
-    async resumePeer(input: { sessionId: string; startedBy: string }): Promise<{ id: string }> {
-      // On web/desktop profiles the official session controller already knows
-      // how to resume an ordinary Session from its recorded preset and keeps it
-      // resident like the GUI does. It also does not need the starter to be
-      // online, which lifts the old limitation for those profiles. Any refusal
-      // falls through to the existing direct resume below.
-      let controllerFailure: string | undefined
-      const controller = ctx.get('sessionController') as SessionControllerLike | undefined
-      if (controller !== undefined && typeof controller.resolveAgent === 'function') {
-        try {
-          const resolved = await controller.resolveAgent(input.sessionId as never)
-          if (resolved.agent !== undefined) return { id: String(resolved.agent.id) }
-          controllerFailure = sessionErrorText(resolved.error ?? 'no agent')
-        } catch (error) {
-          controllerFailure = sessionErrorText(error)
-        }
-      }
-      const starter = ctx.agents.get(input.startedBy as never)
-      if (starter === undefined) {
-        throw new Error(
-          `the session that started it (${input.startedBy}) is no longer resident, so the peer has no composition `
-          + 'and no model route to be resumed under'
-          + (controllerFailure === undefined ? '' : ` (session controller: ${controllerFailure})`),
-        )
-      }
-      const resume = ctx.agents.resume
-      if (typeof resume !== 'function') {
-        throw new Error(
-          'this harness build exposes no agent-resume entry (ctx.agents.resume), so a non-resident session cannot be loaded',
-        )
-      }
-      if (ctx.get('sessionPersistence') === undefined) {
-        throw new Error(
-          'this deployment composes no session persistence, so a non-resident session cannot be loaded from disk',
-        )
-      }
-      const handle = await resume.call(ctx.agents, {
-        resumeSessionId: input.sessionId as never,
-        agentOptions: peerRoute(starter, defaultModel()) as never,
-        setup: (agentCtx: Context) => {
-          presets()?.composeFrom(agentCtx, starter.ctx)
-        },
+    resumePeer(input: { sessionId: string; startedBy: string }): Promise<{ id: string }> {
+      const key = input.sessionId
+      const pending = resumeInFlight.get(key)
+      if (pending !== undefined) return pending
+      const started = resumePeerNow(input).finally(() => {
+        resumeInFlight.delete(key)
       })
-      return { id: String(handle.agent.id) }
+      resumeInFlight.set(key, started)
+      return started
     },
     /**
      * Put the new peer into the workspace group that owns its directory.
@@ -1681,7 +1698,7 @@ export function apply(ctx: Context, config?: Config): void {
  */
 export function mountHost(ctx: Context, config?: Config): HostHalf {
   const host = buildHost(ctx)
-  const service = new ReportService(host)
+  const service = new ReportService(host, { outstandingContext: config?.announceToAgent !== false })
   const peers = new PeerService(buildPeerHost(ctx, host), config?.maxPeersPerAgent ?? DEFAULT_MAX_PEERS)
   const half: HostHalf = { service, peers }
   // Published before anything else is registered: an additive row (developer
@@ -1807,11 +1824,16 @@ export function mountHost(ctx: Context, config?: Config): HostHalf {
   // path, so a session with nothing queued costs nothing beyond the digest scan.
   queueMicrotask(() => {
     // Warm the synchronous snapshot the prompt context reads. It is derived
-    // from the ledger, so it must be ready before the first assembly; failures
-    // are logged and leave the last good snapshot in place.
-    void service.refreshOutstandingNotices().catch((error: unknown) => {
-      ctx.logger?.warn?.(`report-ledger: outstanding-report context refresh failed: ${String(error)}`)
-    })
+    // from the ledger asynchronously; until this resolves the first assembly
+    // may see no snapshot, and the next assembly after it picks the debt up.
+    // Refreshes are serialized inside the service, so this prewarm cannot
+    // overwrite a newer mutation refresh. Failures are logged and leave the
+    // last good snapshot in place.
+    if ((config?.announceToAgent ?? true) !== false) {
+      void service.refreshOutstandingNotices().catch((error: unknown) => {
+        ctx.logger?.warn?.(`report-ledger: outstanding-report context refresh failed: ${String(error)}`)
+      })
+    }
     let live: readonly { readonly id: unknown }[]
     try {
       live = ctx.agents.list()
@@ -1898,13 +1920,16 @@ export function mountHost(ctx: Context, config?: Config): HostHalf {
   // Dynamic context: outstanding addressed reports are materialized by the host
   // as a durable user-role snapshot. Unlike an injected message, the host
   // re-records it when the text changes or when compaction removes it.
-  // `interpolate: false` keeps report subjects literal; a provider that throws
-  // must not fail the whole assembly.
+  // It is optional runtime context: a deployment that suppresses optional
+  // context keeps it suppressed. `interpolate: false` keeps report subjects
+  // literal; a provider that throws must not fail the whole assembly.
+  const outstandingContextOrder = typeof ctx.systemPrompt.getContextOrder === 'function'
+    ? ctx.systemPrompt.getContextOrder('PLUGIN_CLIS') + 1
+    : NOTICE_CONTEXT_ORDER
   ctx.effect(
     () => ctx.systemPrompt.context({
       name: 'plugin:report-ledger:outstanding',
-      order: NOTICE_CONTEXT_ORDER,
-      required: true,
+      order: outstandingContextOrder,
       interpolate: false,
       text: (context) => {
         try {

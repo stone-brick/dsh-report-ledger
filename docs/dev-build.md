@@ -5,8 +5,8 @@
 ```sh
 pnpm build        # 三个产物：lib/index.js（host 半）、lib/client.js（client 半）、
                   # dev/bundle/lib/index.js（开发者附加包，不发布、不在 files 白名单里）
-pnpm test         # 十九套确定性检查共 1348 项断言：账本内核与生命周期 143 + 提示词角色分流 96
-                  # + 投递幂等与送达诊断 53 + 冷启动点名 18 + attention 结构化提问 33 + 开发者名册 53 + 开发者归档 29
+pnpm test         # 十九套确定性检查共 1352 项断言：账本内核与生命周期 143 + 提示词角色分流 96
+                  # + 投递幂等与送达诊断 53 + 冷启动点名 19 + attention 结构化提问 33 + 开发者名册 53 + 开发者归档 29
                   # + 退役交接 30
                   # + 读路径（前缀读/签名缓存/单趟投递/正文窗口与大纲/线程视图/时间戳与 created）114
                   # + 时间线装配与路由守卫 91
@@ -17,10 +17,10 @@ pnpm test         # 十九套确定性检查共 1348 项断言：账本内核与
                   # + 租约裁判（双层占用/并发只赢一个/凭证来自 git/交还与结案）86
                   # + 分配（命名 ref 安全性/活跃预算/陈旧记录/幽灵终态/回滚/跨仓库保留计数/不自动删除/孤儿警告）82
                   # + 维护视图（六种检出状态/未绑定检出/悬空条目/故意移除不误报/告警阈值/未合并分支）51
-                  # + 两界面共选（画布 ↔ 汇报列表：悬停来源/打开状态/标签点击）15
-                  # + 宿主桌面打开（可用性/应用列表/默认·指定·reveal/失败降级）13
+                  # + 两界面共选（画布 ↔ 汇报列表：悬停来源/打开状态/标签点击/折叠到 More 菜单）16
+                  # + 宿主桌面打开（可用性/应用列表/默认·指定·reveal/失败降级/0.3 desktopFiles 优先与 0.2 session 回落）15
                   #（不需要 DSH，不触碰真实账本，不启动服务器；worktree 相关的四套会在临时目录里建真仓库）
-pnpm test:tools   # 工作区工具面 + 宿主接线 + 同伴名册 + 读路径工具面 286 项（84 + 79 + 117 + 6）—— 只能在有官方包层的地方跑，见下
+pnpm test:tools   # 工作区工具面 + 宿主接线 + 同伴名册 + 读路径工具面 287 项（84 + 80 + 117 + 6）—— 只能在有官方包层的地方跑，见下
 pnpm typecheck    # 对部署中的 harness 类型做全量类型检查
 pnpm check        # 以上三者的合并，也就是完整的本地门禁
 ```
@@ -101,7 +101,7 @@ package.json 里声明**的包：本机靠 `node_modules/@deepseek-ai` 的 junct
   dsh --profile <你的-web-profile> --port 3099 --no-open
   ```
   启动会打印一个带 `?token=` 的 URL —— **web profile 用 URL token 鉴权**，带上它就能让自动化浏览器登录这个隔离实例，从而验证真实渲染。用完**先删 junction 再递归删除**临时 home，否则删除会顺着 junction 冲进真实 profile 层。
-  另外：**已注册的 exact 路由先于 `/api` 鉴权栅栏匹配**，所以自查端点时可以不带 token 直接 curl。
+  另外：DSH 0.3 里 `/api` 默认要求会话认证，只有这三个端点显式声明 `auth: 'anonymous'` 才能不带 token 到达；中央 webserver 仍先做 `Host` / `Origin` / `Sec-Fetch-Site` 信任围栏，插件守卫再检查 loopback 对端。自查时请从本机直连并发规范的 loopback `Host`，不要把这三个匿名端点暴露在同机反向代理之后（见 [界面守卫](ui.md#守卫与信任假设)）。
 - 补丁语法：插新行用 `- insert:`；**按 id 修改已有行必须写成顶层 `- id:`**，把已有行放进 `insert` 会新建一条同 id 的行并报 `duplicate loader entry id`。
 
 
@@ -145,7 +145,7 @@ package.json 里声明**的包：本机靠 `node_modules/@deepseek-ai` 的 junct
   - **兼容记录**：`package.json` 的 `dshReleases` 补 `0.2.2-rc.5: compatible`。
 - **DSH 0.3.0-rc.3 已实测（2026-12-17）**：`npm i @deepseek-ai/dsh@0.3.0-rc.3 --prefix <scratch>` 得到官方包层（含类型），junction 到仓库 `node_modules/@deepseek-ai` 后：
   - **迁移的三处**：① Cordis 4.2.1 的上下文代理对未注入属性的读取直接抛错，`ctx.root` 已不是属性，改用 `ctx[Context.root]`（`claimInstanceSlot`）；② Web 路由默认 `auth: 'required'`（0.3 起），三个只读端点显式传 `auth: 'anonymous'`，否则旧路径一律 401；③ `sessionProjectionCache.cachedSnapshot` / `cachedPredecessorTitle` 被移除，标题零 I/O 路径改走 `ctx.sessionProjections.getProjectionsFromCache(header, ['title'], { acceptLowerFormatVersion: true })`（`workspace-check` 的假服务同步迁移）。`systemPrompt.section`、`tools.register`、`agent/created`、`session/event`、`agents.create/resume`、工作区 `attachSession` 的契约在 0.3.0-rc.3 不变。
-  - **验证**：`pnpm check` 全绿（`pnpm test` 19 套 1348 项 + `pnpm test:tools` 286 项 + typecheck 对照 0.3.0-rc.3 类型）；`lib/index.js` 重新构建并装入 desktop profile。真实桌面进程里：`list_plugins` 的 `include:report-ledger` 从 `failed`（`cannot get property "root" without inject`）变为 `active`；提示词段出现；`report_list` 可读；三个 HTTP 端点 200；`report_author` 自投递 R-0020 → 摘要送达 → `report_ack` → `report_close` 全程成立；客户端 `conversation.view` 槽位上 `report-ledger` occupant 为 active。
+  - **验证**：`pnpm check` 全绿（`pnpm test` 19 套 1352 项 + `pnpm test:tools` 287 项 + typecheck 对照 0.3.0-rc.3 类型）；`lib/index.js` 重新构建并装入 desktop profile。真实桌面进程里：`list_plugins` 的 `include:report-ledger` 从 `failed`（`cannot get property "root" without inject`）变为 `active`；提示词段出现；`report_list` 可读；三个 HTTP 端点 200；`report_author` 自投递 R-0020 → 摘要送达 → `report_ack` → `report_close` 全程成立；客户端 `conversation.view` 槽位上 `report-ledger` occupant 为 active。
   - **兼容记录**：`package.json` 的 `dshReleases` 补 `0.3.0-rc.3: compatible`。
   - **已知限制**：客户端**没有**在浏览器里实际点开标签页验证（只确认 occupant active），React 19 类型面没有逐项迁移；`dsh.compatibility` 字段本身是死字段，真正的运行时关卡是引擎/peer 依赖（本包没有声明，任意版本可加载）。
 - **宿主半的运行时外部依赖有三条**：`@deepseek-ai/dsh-tools` 与 `@deepseek-ai/dsh-workspace`（都由 profile 提供，**不在 package.json 里声明**），以及 `yaml`（声明在 `dependencies` 里，由包管理器安装；front matter 的 YAML 编解码用它）。`lib/` 随源码提交，固定 Commit 里就带着可运行的构建产物。

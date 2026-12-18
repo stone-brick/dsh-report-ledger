@@ -597,6 +597,7 @@ const wiring = (options: WiringOptions = {}) => {
       // 0.3 names the centrally-owned prompt positions; mirror the official
       // numeric value for TOOL_REPORT so the relocation is observable here.
       getSectionOrder: (name: string): number => name === 'TOOL_REPORT' ? 2900 : 1_000_000,
+      getContextOrder: (name: string): number => name === 'PLUGIN_CLIS' ? 220 : 2_000_000,
       context: (entry: { name: string; order?: unknown; text?: unknown; required?: unknown; interpolate?: unknown }) => {
         contexts.set(entry.name, entry)
         return () => {}
@@ -662,8 +663,9 @@ check('protocol sections use the host-owned TOOL_REPORT ordering',
 const wiredContext = wired.contexts.get('plugin:report-ledger:outstanding')
 check('apply registers the outstanding-report dynamic context',
   wiredContext !== undefined && typeof wiredContext.text === 'function', String(wiredContext))
-check('the outstanding context is required and keeps report text literal',
-  wiredContext?.required === true && wiredContext?.interpolate === false, JSON.stringify(wiredContext))
+check('the outstanding context is optional runtime context, keeps report text literal, and uses the named order',
+  wiredContext?.required !== true && wiredContext?.interpolate === false && wiredContext?.order === 221,
+  JSON.stringify(wiredContext))
 check('the outstanding context renders nothing for a session with no debt',
   typeof wiredContext?.text === 'function' && (wiredContext.text as (c: unknown) => string)({ session: { id: 'session-nobody' } }) === '')
 wired.effects[wired.effects.length - 1]?.()
@@ -1012,7 +1014,11 @@ check('peer_wake uses the official session controller when one is composed',
   `${resumedControlled.id} ctrl=${controllerCalls.join()} direct=${controlled.calls.resume}`)
 
 const refusedController = resumeControl({
-  controller: { resolveAgent: async () => ({ error: { code: 'session/writer-held' } }) },
+  controller: {
+    resolveAgent: async () => ({
+      error: { code: 'gateway/internal', message: 'resume failed: preset "deleted" not found' },
+    }),
+  },
 })
 let controllerRefusal = ''
 try {
@@ -1020,8 +1026,18 @@ try {
 } catch (error) {
   controllerRefusal = error instanceof Error ? error.message : String(error)
 }
-check('a controller refusal with no starter names the controller error',
-  controllerRefusal.includes('session/writer-held') && controllerRefusal.includes('no longer resident'), controllerRefusal)
+check('a controller refusal with no starter names both the code and the real failure reason',
+  controllerRefusal.includes('gateway/internal') && controllerRefusal.includes('preset "deleted" not found')
+    && controllerRefusal.includes('no longer resident'), controllerRefusal)
+
+const concurrentDirect = resumeControl({ starter: true })
+const [firstDirect, secondDirect] = await Promise.all([
+  concurrentDirect.host.resumePeer({ sessionId: 'session-away', startedBy: 'session-starter' }),
+  concurrentDirect.host.resumePeer({ sessionId: 'session-away', startedBy: 'session-starter' }),
+])
+check('concurrent direct resumes for one peer share a single resume attempt',
+  concurrentDirect.calls.resume === 1 && firstDirect.id === 'session-direct-resume' && secondDirect.id === firstDirect.id,
+  `${concurrentDirect.calls.resume} attempts, ${firstDirect.id}/${secondDirect.id}`)
 
 const fallbackResume = resumeControl({
   starter: true,

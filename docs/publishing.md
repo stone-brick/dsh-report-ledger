@@ -9,7 +9,7 @@
 提交的产物与源码是否一致，避免"改了 `src` 忘了 `build`"。
 
 ```sh
-pnpm check          # 完整门禁：类型检查 + 十九套可移植检查（1348 项）+ 工具面四套（286 项）
+pnpm check          # 完整门禁：类型检查 + 十九套可移植检查（1352 项）+ 工具面四套（287 项）
 pnpm build && pnpm pack   # lib/ 随源码提交，pack 前显式重建一次
 npm publish         # ⚠ 本机 registry 若是镜像站，必须显式 --registry=https://registry.npmjs.org
 ```
@@ -87,12 +87,12 @@ npm trust github dsh-report-ledger --file publish.yml \
   --repo stone-brick/dsh-report-ledger --allow-publish
 ```
 
-`--file` 必须与工作流文件名完全一致。之后发版就是 `pnpm version patch && git push origin main --follow-tags`。
+`--file` 必须与工作流文件名完全一致。**推 tag 前必须先 `pnpm build`（或 `pnpm check` 后 build）并把 `lib/`、`dev/bundle/lib/` 一起提交**，再执行 `pnpm version patch && git push origin main --follow-tags`——tag 必须指向包含新产物的提交。
 发版时把 `dev/bundle/package.json` 的 `version` 也抬到同一个值：附加包不发布，但「插件」页会显示它的版本，
 `scripts/release-boundary-check.ts` 会断言两者一致（见下节）。
 `publish.yml` 在 tag 与 `package.json` 的 version 不一致时会直接失败（`workflow_dispatch` 仍保留给新包名的手工首发）。
 **GitHub release 现在也由这一次运行创建**（`Create the GitHub release` 步，在 npm 版本确认可见之后）：
-正文取该 tag 自己的说明（annotated tag message），附件是从该 tag 打出来的 tarball，与 Gitee 附件同一套规则；
+正文取该 tag 自己的说明（annotated tag message），附件由发布工作流在 build 后的工作区 `npm pack` 打出；Gitee 镜像则用 `git archive "$tag"` 再打包，**不会重新 build**，所以两个附件只有在 tag 已含最新 `lib/` 时才一致。把 tag 指向包含新产物的绿灯提交是流程硬要求；
 页已存在则只补附件，所以可以重跑（v0.2.3 / v0.2.4 缺少 release 页那次，是这一步还不存在）。
 注意 CI 只跑 `pnpm test` + 构建，**不跑 typecheck、也不跑 `pnpm test:tools`**：两者的原因相同——都需要
 profile 的官方包层（见 [开发、构建与验证](dev-build.md) 的 junction 一节），CI 里没有这一层；把官方包装成 devDependency 反而会在工作区

@@ -24,7 +24,7 @@ dsh plugin --profile web remove dsh-report-ledger
 
 **要求与边界**
 
-- 对齐 **DSH 0.2.0-rc.2、0.2.1 与 0.2.2 线**（`0.2.1-rc.2/rc.3/rc.4`、`0.2.2-rc.3`、`0.2.2-rc.5` 已实测，见 [兼容性](docs/dev-build.md#兼容性与依赖契约)；0.1.5-rc.3 及更早不再支持）；运行产物要求 Node ≥ 20。
+- 对齐 **DSH 0.2.0-rc.2 至 0.3 线**（`0.2.1-rc.2/rc.3/rc.4`、`0.2.2-rc.3`、`0.2.2-rc.5`、`0.3.0-rc.3` 已实测，见 [兼容性](docs/dev-build.md#兼容性与依赖契约)；0.1.5-rc.3 及更早不再支持）；运行产物要求 Node ≥ 20。
 - 账本是**本机文件**：`$DSH_HOME/report-ledger/`（可用 `DSH_REPORT_LEDGER_ROOT` 覆盖），不上传任何地方。
 - 浏览器读数据走三个 **GET 只读端点**，只放行 loopback；所有写操作仍然只经模型工具，那是唯一会记录跳的路径。
 - `peer_start` 是**发布部署里**唯一会新增活代理的能力，受 `maxPeersPerAgent`（默认 8）约束，每次创建都记进名册日志；开发者模式另有 `dev_agent_start`（只在检出里，同样走这笔额度）。`peer_wake` 只加载**已有**会话，既不新增也不占名额，而且只有开启者能唤。
@@ -53,7 +53,7 @@ dsh --profile web --dump-config                  # verify: a `report-ledger` row
 dsh web                                          # restart the profile to load it
 ```
 
-Reports are first-class agent-to-agent messages with a persisted ledger: front matter is the digest that enters the model's context, the body stays on disk and is opened on demand, and every hop is appended to an auditable transfer path. The ledger lives in `$DSH_HOME/report-ledger/` and nothing leaves the machine. The host half works in any profile; the web profile additionally gets a **Reports** tab and a topological canvas in the right sidebar. Aligned with DSH 0.2.0-rc.2.
+Reports are first-class agent-to-agent messages with a persisted ledger: front matter is the digest that enters the model's context, the body stays on disk and is opened on demand, and every hop is appended to an auditable transfer path. The ledger lives in `$DSH_HOME/report-ledger/` and nothing leaves the machine. The host half works in any profile; the web profile additionally gets a **Reports** tab and a topological canvas in the right sidebar. Aligned with DSH 0.2.0-rc.2 through 0.3 (0.3.0-rc.3 tested).
 
 ## 五分钟上手
 
@@ -163,7 +163,7 @@ reports/R-0001.route.jsonl   append-only 传递路径，一行一跳
     - id: report-ledger
       name: 'dsh-report-ledger'
       config:
-        announceToAgent: true    # 默认 true；false 则不向任何 agent 注入提示词段
+        announceToAgent: true    # 默认 true；false 则不注入提示词段，也不启用动态上报上下文
         maxPeersPerAgent: 8      # 一个会话终身的同伴名额
         worktree:
           enabled: false         # 总开关；关闭时相关工具与参数都不出现
@@ -171,7 +171,7 @@ reports/R-0001.route.jsonl   append-only 传递路径，一行一跳
 
 | 键 | 默认 | 说明 |
 |---|---|---|
-| `announceToAgent` | `true` | 是否注入两段 `systemPrompt`（账本协议 + 伙伴契约，见 [设计](docs/design.md)） |
+| `announceToAgent` | `true` | 是否启用向模型展示的账本提示：两段 `systemPrompt` 静态段（协议 + 伙伴契约）、动态上下文 `plugin:report-ledger:outstanding`，以及后台快照预热/刷新；`false` 全部关闭，工具与投递不受影响（见 [设计](docs/design.md)） |
 | `maxPeersPerAgent` | `8` | `peer_start` 的终身额度；超限是明确的工具错误，不是静默拒绝 |
 | `worktree.enabled` | `false` | 开启后一份汇报可拥有自己的 git 检出，见 [工作区](docs/worktree.md) |
 | `worktree.root` | 仓库同级 `.dsh-worktrees/<仓库名>/` | 检出根目录 |
@@ -224,7 +224,7 @@ web profile 里多两处：
 ```sh
 pnpm build        # 三个产物：lib/index.js（宿主半）、lib/client.js（浏览器半）、
                   # dev/bundle/lib/index.js（开发者附加包，不发布）
-pnpm test         # 十九套确定性检查，1348 项断言（不需要 DSH，不碰真实账本）
+pnpm test         # 十九套确定性检查，1352 项断言（不需要 DSH，不碰真实账本）
 pnpm check        # 完整本地门禁：typecheck + test + test:tools
 ```
 

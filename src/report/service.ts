@@ -55,6 +55,11 @@ const BODY_WINDOW_DEFAULT_LINES = 120
 /** Reports one outstanding-report notice names before it summarizes the rest. */
 const NOTICE_MAX_REPORTS = 5
 
+/** Hop actions that can change which reports a session still owes a receipt for. */
+const OUTSTANDING_HOPS: ReadonlySet<string> = new Set([
+  'contributed', 'sent', 'forwarded', 'copied', 'acked', 'amended', 'closed', 'reopened', 'transferred',
+])
+
 /** Hard cap on the lines one window may return, whatever the caller asks. */
 const BODY_WINDOW_MAX_LINES = 400
 
@@ -885,16 +890,19 @@ export class ReportService {
   #outstandingTexts = new Map<string, string>()
   /** Whether a refresh is already waiting in the microtask queue. */
   #outstandingRefreshQueued = false
-  /** Serializes refreshes so a scan started for an old state cannot overwrite a newer one. */
+  /** Serializes refreshes so an older scan can never overwrite a newer snapshot. */
   #outstandingRefreshChain: Promise<void> = Promise.resolve()
+  /** Whether automatic prompt-context snapshots are enabled for this service. */
+  readonly #outstandingEnabled: boolean
 
   /**
    * @param host - host capabilities (agent lookup, display names).
    * @param options - `now` overrides the clock used for retry scheduling.
    */
-  constructor(host: ReportServiceHost, options: { now?: () => number } = {}) {
+  constructor(host: ReportServiceHost, options: { now?: () => number; outstandingContext?: boolean } = {}) {
     this.#host = host
     this.#now = options.now ?? Date.now
+    this.#outstandingEnabled = options.outstandingContext !== false
   }
 
   /** Whether delivery to one recipient may be attempted now. */
@@ -984,26 +992,24 @@ export class ReportService {
     }
     await appendHop(report, hop)
     const front = await this.#sync(report, options)
-    this.#scheduleOutstandingRefresh()
+    if (OUTSTANDING_HOPS.has(hop.action)) this.#scheduleOutstandingRefresh()
     return front
   }
 
   /**
    * Recompute the per-session outstanding-report snapshot after a quiet
-   * microtask. The table is read synchronously by the prompt context provider;
-   * one scan per burst keeps a multi-hop mutation from running several full
-   * ledger walks.
+   * microtask. Only hops that can change the owed set queue a scan; a body read
+   * or a lease hop no longer walks the whole ledger.
    */
   #scheduleOutstandingRefresh(): void {
-    if (this.#outstandingRefreshQueued) return
+    if (!this.#outstandingEnabled || this.#outstandingRefreshQueued) return
     this.#outstandingRefreshQueued = true
     queueMicrotask(() => {
       this.#outstandingRefreshQueued = false
-      this.#outstandingRefreshChain = this.#outstandingRefreshChain
-        .then(() => this.refreshOutstandingNotices())
-        .catch((error: unknown) => {
-          this.#host.warn?.(`report-ledger: outstanding-report context refresh failed: ${String(error)}`)
-        })
+      if (!this.#outstandingEnabled) return
+      void this.refreshOutstandingNotices().catch((error: unknown) => {
+        this.#host.warn?.(`report-ledger: outstanding-report context refresh failed: ${String(error)}`)
+      })
     })
   }
 
@@ -2809,12 +2815,31 @@ export class ReportService {
    * never does I/O.
    */
   async refreshOutstandingNotices(): Promise<void> {
+    // Every caller — load prewarm, scheduled mutation refresh, and explicit
+    // tests — joins this one chain, so an older scan can never overwrite a
+    // newer snapshot.
+    const next = this.#outstandingRefreshChain.then(() => this.#scanOutstandingNotices())
+    this.#outstandingRefreshChain = next.then(() => undefined, () => undefined)
+    await next
+  }
+
+  /** One serialized snapshot scan. */
+  async #scanOutstandingNotices(): Promise<void> {
     const owedBySession = new Map<string, { report: string; subject: string; from: string; fromName?: string; at: number }[]>()
     for (const front of await listReports()) {
       if (front.status === 'closed') continue
       const targets = [...new Set(front.to)].filter((target) => target !== front.from && !front.authors.includes(target))
       if (targets.length === 0) continue
       const hops = await readHops(front.report)
+      // `close()` appends the closed hop through #record before it writes the
+      // closed status, so a snapshot queued by that record can see the old
+      // digest. The hop stream is authoritative: closed until a later reopened.
+      let closedByPath = false
+      for (const hop of hops) {
+        if (hop.action === 'closed') closedByPath = true
+        else if (hop.action === 'reopened') closedByPath = false
+      }
+      if (closedByPath) continue
       for (const target of targets) {
         const answered = hops.some((hop) => hop.actor === target
           && (hop.action === 'acked' || hop.action === 'closed'))

@@ -126,6 +126,7 @@ const manifest = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')) as
 const version = manifest.version ?? '0.0.0'
 
 let cleanup: string | undefined
+let shippedVersion: string | undefined
 let tarball = tarballArgument()
 if (tarball === undefined) {
   const packed = pack(version)
@@ -146,7 +147,7 @@ try {
   check('tarball has no bare package/dev entry', !paths.includes('package/dev'))
 
   // ---- 2. the install needs these entries --------------------------------
-  for (const required of ['package/package.json', 'package/lib/index.js', 'package/lib/client.js', 'package/cordis.patch.yml']) {
+  for (const required of ['package/package.json', 'package/lib/index.js', 'package/lib/client.js', 'package/cordis.patch.yml', 'package/THIRD-PARTY-NOTICES.md']) {
     check(`tarball carries ${required}`, paths.includes(required))
   }
 
@@ -163,7 +164,8 @@ try {
   )
   const shippedManifest = shipped === undefined
     ? undefined
-    : JSON.parse(shipped.body.toString('utf8')) as { dependencies?: Record<string, string> }
+    : JSON.parse(shipped.body.toString('utf8')) as { version?: string; dependencies?: Record<string, string> }
+  shippedVersion = shippedManifest?.version
   const dependencies = Object.keys(shippedManifest?.dependencies ?? {})
   check('shipped runtime dependencies are only yaml', dependencies.length === 1 && dependencies[0] === 'yaml',
     dependencies.join(', '))
@@ -205,7 +207,8 @@ try {
   if (cleanup !== undefined) rmSync(cleanup, { recursive: true, force: true })
 }
 
-check('the packed version is the one declared in package.json', version !== '0.0.0', version)
+check('the packed version is the one declared in package.json', version !== '0.0.0' && shippedVersion === version,
+  `${String(shippedVersion)} vs ${version}`)
 
 // ---- 6. the developer add-on tracks the release version ------------------
 // It is never packed, so this reads the checkout: the add-on is not published, but

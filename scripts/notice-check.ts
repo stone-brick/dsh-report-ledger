@@ -136,8 +136,10 @@ try {
   const thirdSeen = await waitFor(() => service.outstandingNotice('session-c').includes(third.front.report))
   check('an open addressed report appears before it is concluded', thirdSeen, service.outstandingNotice('session-c'))
   await service.close(third.front.report, 'session-a', '已完成并验证。')
-  await service.refreshOutstandingNotices()
-  check('a closed report produces no context', service.outstandingNotice('session-c') === '', service.outstandingNotice('session-c'))
+  // No manual refresh here: close() flips the digest status after its closed
+  // hop, so this pins the automatic snapshot removal all the way through.
+  const closedCleared = await waitFor(() => service.outstandingNotice('session-c') === '')
+  check('closing a report automatically removes it from the context', closedCleared, service.outstandingNotice('session-c'))
 
   // ---- the reader's own dispatch is not a debt ------------------------------
   await service.author({ subject: '自己记一笔', body: '留给自己的交接说明。', actor: 'session-a', to: ['session-a'] })
@@ -152,6 +154,21 @@ try {
   check('the hand-off to an absent session is still queued',
     ghost.outcomes.every((outcome) => outcome.status === 'queued'))
   check('no notice was injected for any session', [...injected.values()].flat().every((entry) => !entry.id.startsWith('report-ledger:notice:')))
+
+  // ---- announceToAgent:false means no background context refresh either ----
+  const quiet = new ReportService({
+    getAgent: () => undefined,
+    describe: async () => undefined,
+  }, { outstandingContext: false })
+  await quiet.author({
+    subject: '不开上下文时的报告',
+    body: '不该自动出现在模型上下文里。',
+    actor: 'session-quiet-a',
+    to: ['session-quiet-b'],
+  })
+  await new Promise((resolve) => setTimeout(resolve, 100))
+  check('outstandingContext:false disables automatic snapshot refresh',
+    quiet.outstandingNotice('session-quiet-b') === '', quiet.outstandingNotice('session-quiet-b'))
 } finally {
   await rm(root, { recursive: true, force: true })
 }

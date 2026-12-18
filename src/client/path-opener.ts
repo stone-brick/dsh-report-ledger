@@ -7,10 +7,15 @@
  * `sidebar.right.tab.document.actions`) — a third-party plugin can neither
  * import its component (the client bundle's purity gate rejects cross-plugin
  * value imports) nor render another package's slot (slots are rendered by their
- * hosts, and a view is a child, not a host). What *is* public is the Session
- * Remote those controls call, so this module asserts the same three verbs
+ * hosts, and a view is a child, not a host). What *is* public is the Remote
+ * those controls call, so this module asserts the same three verbs
  * structurally — the standing rule in this plugin: declare the shape we call,
  * and degrade to nothing when a host does not carry it.
+ *
+ * DSH 0.3 moved the verbs to the `remote.desktopFiles` namespace and renamed
+ * them to `canOpen` / `applications` / `open`. Hosts on the 0.2 line still carry
+ * `remote.session.canOpenWorkspacePath` and friends; both shapes are accepted,
+ * with the 0.3 namespace preferred.
  *
  * @module dsh-report-ledger/client/path-opener
  */
@@ -44,50 +49,94 @@ interface RemoteResultLike<T> {
   readonly value?: T
 }
 
-/** The slice of `remote.session` this module calls. */
+/** The 0.3 slice: `remote.desktopFiles`. */
+interface DesktopFilesRemoteLike {
+  canOpen?(): Promise<RemoteResultLike<boolean>>
+  applications?(
+    request: { readonly path: string },
+    signal?: AbortSignal,
+  ): Promise<RemoteResultLike<readonly WorkspacePathApplication[]>>
+  /**
+   * The Host's own request shape: `action` names **only** `reveal`, and omitting
+   * it is how "open in the default application" is said. Sending `action: 'open'`
+   * fails the gateway's boundary validation, so {@link PathAction} is translated,
+   * not passed on.
+   */
+  open?(
+    request: { readonly path: string; readonly action?: 'reveal'; readonly application?: string },
+    signal?: AbortSignal,
+  ): Promise<RemoteResultLike<unknown>>
+}
+
+/** The older 0.2 slice: `remote.session`. */
 interface SessionRemoteLike {
   canOpenWorkspacePath?(): Promise<RemoteResultLike<boolean>>
   workspacePathApplications?(
     request: { readonly path: string },
     signal?: AbortSignal,
   ): Promise<RemoteResultLike<readonly WorkspacePathApplication[]>>
-  /**
-   * The Host's own request shape, not this module's: `action` names **only**
-   * `reveal`, and omitting it is how "open in the default application" is said.
-   * Sending `action: 'open'` fails the gateway's boundary validation — measured
-   * in the GUI, and the reason {@link PathAction} is translated, not passed on.
-   */
   openWorkspacePath?(
     request: { readonly path: string; readonly action?: 'reveal'; readonly application?: string },
     signal?: AbortSignal,
   ): Promise<RemoteResultLike<unknown>>
 }
 
+/** Read a remote object without throwing on exotic values. */
+function asObject(remote: unknown): Record<string, unknown> | undefined {
+  return remote !== null && typeof remote === 'object' ? remote as Record<string, unknown> : undefined
+}
+
 /**
- * Wrap a session Remote in the three verbs, when the host carries them.
- * @param remote - the `remote.session` service, or whatever the context returned.
+ * Wrap a desktop-files Remote (0.3+) or a legacy session Remote (0.2) in the
+ * three verbs, when the host carries them.
+ * @param remote - the `remote.desktopFiles` service, or whatever the context returned.
+ * @param sessionRemote - the legacy `remote.session` service for 0.2 hosts.
  * @returns the opener, or `undefined` when this deployment has no such face.
  */
-export function createPathOpener(remote: unknown): PathOpener | undefined {
-  if (remote === null || typeof remote !== 'object') return undefined
-  const face = remote as SessionRemoteLike
-  if (typeof face.canOpenWorkspacePath !== 'function' || typeof face.openWorkspacePath !== 'function') {
+export function createPathOpener(remote: unknown, sessionRemote?: unknown): PathOpener | undefined {
+  const modern = asObject(remote) as DesktopFilesRemoteLike | undefined
+  if (modern !== undefined && typeof modern.canOpen === 'function' && typeof modern.open === 'function') {
+    return {
+      async available(): Promise<boolean> {
+        const answer = await modern.canOpen?.()
+        return answer?.ok === true && answer.value === true
+      },
+      async applications(path: string, signal: AbortSignal): Promise<readonly WorkspacePathApplication[] | null> {
+        if (typeof modern.applications !== 'function') return null
+        const answer = await modern.applications({ path }, signal)
+        return answer?.ok === true && Array.isArray(answer.value) ? answer.value : null
+      },
+      async open(path: string, action: PathAction, application?: string): Promise<boolean> {
+        const answer = await modern.open?.({
+          path,
+          // `reveal` is the only action the wire knows; a plain open is its absence.
+          ...(action === 'reveal' ? { action: 'reveal' as const } : {}),
+          ...(application === undefined ? {} : { application }),
+        })
+        return answer?.ok === true
+      },
+    }
+  }
+
+  // Compatibility path for DSH 0.2 hosts. The caller passes the legacy service
+  // separately; a single legacy object is still accepted for existing fixtures.
+  const legacy = asObject(sessionRemote === undefined ? remote : sessionRemote) as SessionRemoteLike | undefined
+  if (legacy === undefined || typeof legacy.canOpenWorkspacePath !== 'function' || typeof legacy.openWorkspacePath !== 'function') {
     return undefined
   }
   return {
     async available(): Promise<boolean> {
-      const answer = await face.canOpenWorkspacePath?.()
+      const answer = await legacy.canOpenWorkspacePath?.()
       return answer?.ok === true && answer.value === true
     },
     async applications(path: string, signal: AbortSignal): Promise<readonly WorkspacePathApplication[] | null> {
-      if (typeof face.workspacePathApplications !== 'function') return null
-      const answer = await face.workspacePathApplications({ path }, signal)
-      return answer.ok === true && Array.isArray(answer.value) ? answer.value : null
+      if (typeof legacy.workspacePathApplications !== 'function') return null
+      const answer = await legacy.workspacePathApplications({ path }, signal)
+      return answer?.ok === true && Array.isArray(answer.value) ? answer.value : null
     },
     async open(path: string, action: PathAction, application?: string): Promise<boolean> {
-      const answer = await face.openWorkspacePath?.({
+      const answer = await legacy.openWorkspacePath?.({
         path,
-        // `reveal` is the only action the wire knows; a plain open is its absence.
         ...(action === 'reveal' ? { action: 'reveal' as const } : {}),
         ...(application === undefined ? {} : { application }),
       })

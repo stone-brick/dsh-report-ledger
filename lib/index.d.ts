@@ -1129,6 +1129,7 @@ declare class ReportService {
    */
   constructor(host: ReportServiceHost, options?: {
     now?: () => number;
+    outstandingContext?: boolean;
   });
   /**
    * Create a report and optionally hand it to its first recipients.

@@ -96,15 +96,15 @@
 
 为什么不用 typert 生成的 Remote：那需要构建期代码生成。第三方插件的通行做法是自建同源、仅限 loopback 的 JSON 通道，本插件照此实现。**两半共用 `src/shared/wire.ts` 的类型**——该文件只有 `export type`，会被完全擦除，所以浏览器 bundle 不可能内联宿主代码（构建后已核验：外部依赖仅 `react`、`react/jsx-runtime` 与 `@deepseek-ai/dsh-client-ui-primitives`，node 内置模块与 yaml 均为 0 命中）。
 
-那个平台模块的类型是**声明出来的，不是导入的**（`src/client/platform.d.ts`）。但**它在 DSH 部署里其实解析得到**（`tsconfig` 的 `@deepseek-ai/*` 就映射到 profile 那一层，实测该包完整存在），而一条 ambient `declare module` 会**压过**真实类型：`tsc` 校验的是手写形状，不是 shell 的 API——实测一个平台里根本不存在的导出名照样通过。保留声明的理由是移植性（没装 DSH 的检出也必须能 typecheck，而第三方插件不能把 shell 的包当依赖），代价是平台改动对 `tsc` 不可见，所以升级 DSH 后必须按 `platform.d.ts` 文件头列的五项复核（`MarkdownText.labels` 必填、`Tag` 没有 `onClick`/`title`、`StateDot` 五个状态、`Button`/`Input`/`Pill` 吃原生属性、`writeClipboard` 返回 `Promise<boolean>`）。这与 `client/index.ts` 给 `slots` / `locale` 写结构化接口是同一个做法：**断言我们实际调用的形状，不多声明一个字段**。
+那个平台模块的类型是**声明出来的，不是导入的**（`src/client/platform.d.ts`）。但**它在 DSH 部署里其实解析得到**（`tsconfig` 的 `@deepseek-ai/*` 就映射到 profile 那一层，实测该包完整存在），而一条 ambient `declare module` 会**压过**真实类型：`tsc` 校验的是手写形状，不是 shell 的 API——实测一个平台里根本不存在的导出名照样通过。保留声明的理由是移植性（没装 DSH 的检出也必须能 typecheck，而第三方插件不能把 shell 的包当依赖），代价是平台改动对 `tsc` 不可见，所以升级 DSH 后必须按 `platform.d.ts` 文件头列出的七项复核（`MarkdownText.labels` 必填、`Tag` 没有 `onClick`/`title`、`StateDot` 五个状态、`Button`/`Input`/`Pill` 吃原生属性、`writeClipboard` 返回 `Promise<boolean>`、`Menu` 为 owner-controlled 接口、`FileTypeIcon` 接受路径/已解析类型）。这与 `client/index.ts` 给 `slots` / `locale` 写结构化接口是同一个做法：**断言我们实际调用的形状，不多声明一个字段**。
 
-**视图会自己跟上。** 账本是别的 agent 在后台写的，所以只取一次的快照会在最需要它的那一刻过期：打开期间每 10 秒重取一次时间线，页面不可见时跳过（后台标签页零成本），切回该浏览器标签页时立刻补一次。「刷新」按钮保留，并且**只有它**会连已打开的详情面板一起重取——轮询刻意不碰详情，否则正文每 10 秒闪回一次「正在读取传递路径」。两个计数器（`timelineNonce` / `detailNonce`）就是为这个区分存在的。（这条是**会话页**的规则；停靠的画布面板反过来，它骑时间线 tick 一起重取详情。所以 `useReportDetail` 在**同一份汇报**重取期间保留旧正文、换一份汇报才清空——否则那块面板每 10 秒闪一次。另外，一次失败的重取不再替换列表：有载荷时只在顶部加一条带「重试」的警示条，整页错误页只留给「还没有任何数据」的时候。）
+**视图会自己跟上。** 账本是别的 agent 在后台写的，所以只取一次的快照会在最需要它的那一刻过期：打开期间每 10 秒重取一次时间线，页面不可见时跳过（后台标签页零成本），切回该浏览器标签页时立刻补一次。「刷新」按钮保留，并且**只有它**会连已打开的详情面板一起重取——轮询刻意不碰详情，否则正文每 10 秒闪回一次「正在读取传递路径」。两个计数器（`timelineNonce` / `detailNonce`）就是为这个区分存在的。（这条是**会话页**的规则；停靠的右栏画布只渲染 `CardgraphView`，不读取详情，详情只在会话页的汇报列表里按行展开。`useReportDetail` 在**同一份汇报**重取期间保留旧正文、换一份汇报才清空——否则那块面板每 10 秒闪一次。另外，一次失败的重取不再替换列表：有载荷时只在顶部加一条带「重试」的警示条，整页错误页只留给「还没有任何数据」的时候。）
 
 ## 守卫与信任假设
 
 三个端点都是 GET、只读、无写入面（所有变更仍只走模型工具，那是唯一会记录跳的路径）。守卫照实复刻部署中第三方插件的做法：**TCP 对端必须是 loopback** + **`Host` 必须解析为自身且是 loopback 主机名** + **浏览器同源标记一致**。第二项挡掉 DNS rebinding 拼法（`localhost.attacker.tld`）与非规范权威（默认端口 `127.0.0.1:80` 解析后会消失，故不相等）。
 
-⚠️ **信任假设要说清楚**：实测发现**已注册的 exact 路由先于鉴权匹配**——未注册路径返回 401，而注册过的路由直接 200，不要求会话 cookie。所以守卫是这些端点**唯一**的防护，其信任边界是"本机进程"，与账本文件本身可被本机读取是同一信任级。反向代理部署需要守卫的共享令牌变体；只服务直接 loopback 是安全的默认，失败模式是"读被拒绝"而非"读被泄露"——500 只回 `{ok:false,code:"internal-error"}`，路径与异常原文只写进部署日志。
+⚠️ **信任假设要说清楚**：DSH 0.3 默认要求会话认证，这三个路由显式声明 `auth: 'anonymous'`，因此**不要求会话 cookie**（0.2 时代已注册的 exact 路由原本就先于鉴权匹配，效果相同）。0.3 的中央 webserver 仍会先做 `Host` / `Origin` / `Sec-Fetch-Site` 请求信任围栏，插件守卫再做一层对端与同源检查；两层都过才返回数据。信任边界仍是"本机进程"，与账本文件本身可被本机读取是同一信任级。只服务直接 loopback 是安全的默认；**不要把这三个匿名端点挂在同机反向代理后**：若代理把 `Host` 改写成 loopback、TCP 对端又是 loopback，那么没有 `Origin` 的顶层 GET 可能通过，这就不再是"读被拒绝"而是"读被泄露"。失败时只回 `{ok:false,code:"internal-error"}`，路径与异常原文只写进部署日志。
 
 
 ---

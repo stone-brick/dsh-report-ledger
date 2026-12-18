@@ -118,6 +118,38 @@ check('a missing document is a no-op, not an error', !activateReportTab(undefine
 check('a tab whose label only contains the view name is not clicked',
   !activateReportTab(fakeDoc([tab('汇报画布', true)]), '汇报'))
 
+// DSH 0.3 folds an overflowing view into the row's More menu. The visible-tab
+// lookup misses then; the launcher must be opened and the matching menu row
+// (a portal rendered after the click) selected.
+let foldedMenuOpen = false
+const moreClicks = { count: 0 }
+const moreItem = {
+  textContent: ' 汇报 ',
+  clicks: 0,
+  click(): void { moreItem.clicks += 1 },
+}
+const moreLauncher = {
+  click(): void { moreClicks.count += 1; foldedMenuOpen = true },
+}
+const foldedTabStrip = {
+  parentElement: {
+    querySelector(selector: string): unknown {
+      return selector === 'button[aria-haspopup="menu"]' ? moreLauncher : null
+    },
+  },
+}
+const foldedDoc = {
+  querySelectorAll(selector: string): unknown[] {
+    if (selector === '[role="tab"]') return [tab('对话', true)]
+    if (selector === '[data-conversation-tabs]') return [foldedTabStrip]
+    if (selector === 'button[role="menuitem"]') return foldedMenuOpen ? [moreItem] : []
+    return []
+  },
+} as unknown as Document
+check('a folded report view is opened through the More menu',
+  activateReportTab(foldedDoc, '汇报') === true && moreClicks.count === 1 && moreItem.clicks === 1,
+  `more=${moreClicks.count} item=${moreItem.clicks}`)
+
 let failed = 0
 for (const [label, ok, detail] of checks) {
   if (!ok) failed++
