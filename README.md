@@ -217,6 +217,7 @@ web profile 里多两处：
 | [开发、构建与验证](docs/dev-build.md) | 构建、测试分层、HMR 开发回路、隔离 profile |
 | [开发者模式](docs/dev-agents.md) | 开发期陪跑代理：名单、增减、退役、归档 |
 | [发布](docs/publishing.md) | 维护者：产物清单、可信发布、CI 分工、Gitee 镜像 |
+| [社区市场上架材料](docs/marketplace/README.md) | 维护者：awesome-dsh-plugin 与 dsh-plugin.shop 的定稿文案、投稿条目、提交与验收清单 |
 | [已知未修问题](docs/known-issues.md) | 审计确认、但有意暂缓的五项：证据报告、影响、建议修法、状态 |
 
 ## 开发

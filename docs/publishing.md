@@ -121,6 +121,10 @@ profile 的官方包层（见 [开发、构建与验证](dev-build.md) 的 junct
 pnpm 放行构建脚本，也过不了 DSH STORE 的固定源检查。）
 **对外仍推荐 npm 安装**：预构建产物、不触发任何构建脚本、不需要授权。
 
+## 社区市场上架
+
+面向 [awesome-dsh-plugin.com](https://awesome-dsh-plugin.com/) 与 [dsh-plugin.shop](https://www.dsh-plugin.shop/) 的对外口径、可直接复制的投稿条目和提交前/合并后检查表见[社区市场上架材料](marketplace/README.md)。**截至 2026-12-18 只完成材料准备，尚未向上游提交。** 两个目录分别向各自的 GitHub 仓库提 PR，投稿条目不进入 npm 包。
+
 ## Gitee 镜像
 
 Gitee 自带的「仓库镜像管理」在本账号不可用（`GET /api/v5/repos/{owner}/{repo}/mirror` 返回
