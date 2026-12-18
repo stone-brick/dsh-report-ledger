@@ -26,10 +26,10 @@
 import type {} from '@deepseek-ai/dsh-agent'
 import type { AssembleContext } from '@deepseek-ai/dsh-system-prompt'
 
-/** Order of the protocol section within the tool-guidance band. */
+/** Fallback order of the protocol section on hosts without named prompt-section orders. */
 export const SECTION_ORDER = 200
 
-/** Order of the partnership section; adjacent to the protocol so they read as one block. */
+/** Fallback order of the partnership section; adjacent to the protocol so they read as one block. */
 export const PARTNERSHIP_SECTION_ORDER = 201
 
 /** Heading that opens the delegated-agent branch; also the marker tests assert on. */
@@ -61,6 +61,7 @@ const PROTOCOL_HEAD = [
   '2. 怀疑另一个会话在同一仓库 / 端口 / 文件上做事 → 先 `report_list` 查（按 `task` 或 `worktree` 过滤）；已有相关汇报就 `report_contribute` 接上，没有就在动手前 `report_author` 留一条交接说明。',
   '3. 收到 `[report R-xxxx — addressed to you]` → 先 `report_read` 读正文，不要只看缩略就动手；之后的回执、追加与结案按约定 3、4 走。',
   '4. 会话或网络中断后继续 → 按约定 6 先对账，不要从头重做。',
+  '5. 同一 subagent 树内拆分、认领、跟踪子任务 → 根会话启用 Agent Teams 后，用官方 `team_task_*`；跨会话/跨树的交接、回执与审计仍用本账本。',
   '',
   '其余工具的适用场景写在**各自工具描述的第一句**，命令语义以描述为准；这一节只回答「此刻该不该进账本」。',
   '',

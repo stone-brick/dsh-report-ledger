@@ -874,16 +874,19 @@ export class ReportService {
    */
   readonly #repoLocks = new Map<string, Promise<unknown>>()
   /**
-   * The last outstanding-report notice injected per session, keyed by report ids.
+   * Outstanding-report text per addressed session, keyed by session id.
    *
-   * In memory only, and that is the point: the notice exists to stop a fresh
-   * context from abandoning a hand-off it never saw arrive, so showing it again
-   * when the session comes back is correct. What is noise is showing the
-   * identical set twice for one creation (a resume that fires more than once),
-   * which is all this map prevents. Losing it on restart costs one duplicate
-   * notice, never a stale claim about the ledger.
+   * `PromptContext.text` is synchronous and runs on every assembly, so the
+   * ledger cannot be read there. This is a snapshot, never the source of truth:
+   * DSH re-materializes the snapshot as durable user-role context when it
+   * changes or after compaction removes it; we only refresh the text after a
+   * ledger mutation (and once at load).
    */
-  readonly #notices = new Map<string, string>()
+  #outstandingTexts = new Map<string, string>()
+  /** Whether a refresh is already waiting in the microtask queue. */
+  #outstandingRefreshQueued = false
+  /** Serializes refreshes so a scan started for an old state cannot overwrite a newer one. */
+  #outstandingRefreshChain: Promise<void> = Promise.resolve()
 
   /**
    * @param host - host capabilities (agent lookup, display names).
@@ -980,7 +983,28 @@ export class ReportService {
       )
     }
     await appendHop(report, hop)
-    return await this.#sync(report, options)
+    const front = await this.#sync(report, options)
+    this.#scheduleOutstandingRefresh()
+    return front
+  }
+
+  /**
+   * Recompute the per-session outstanding-report snapshot after a quiet
+   * microtask. The table is read synchronously by the prompt context provider;
+   * one scan per burst keeps a multi-hop mutation from running several full
+   * ledger walks.
+   */
+  #scheduleOutstandingRefresh(): void {
+    if (this.#outstandingRefreshQueued) return
+    this.#outstandingRefreshQueued = true
+    queueMicrotask(() => {
+      this.#outstandingRefreshQueued = false
+      this.#outstandingRefreshChain = this.#outstandingRefreshChain
+        .then(() => this.refreshOutstandingNotices())
+        .catch((error: unknown) => {
+          this.#host.warn?.(`report-ledger: outstanding-report context refresh failed: ${String(error)}`)
+        })
+    })
   }
 
   /**
@@ -2765,69 +2789,73 @@ export class ReportService {
   }
 
   /**
-   * Tell one session about reports addressed to it that it has never answered.
+   * Recompute the outstanding-report text every addressed session gets as
+   * dynamic prompt context (`ctx.systemPrompt.context`).
    *
-   * This is the cold-start half of adoption. A fresh context has no memory of a
-   * hand-off delivered before it existed, and a listing shows it a ledger that
-   * says nothing about *this* agent — which is exactly when a session surveys the
-   * ledger once and leaves. Naming the reports gives the first step something to
-   * act on that a summary count cannot.
+   * A fresh context has no memory of a hand-off delivered before it existed,
+   * and a listing shows it a ledger that says nothing about *this* agent. Naming
+   * the reports gives the model its first thing to act on, instead of an empty
+   * catalogue. The snapshot is then kept current by the prompt assembly itself:
+   * the host materializes it as durable user-role context and re-records it
+   * after compaction removed it.
    *
-   * Deliberately narrower than a status line:
+   * Rules, unchanged from the old injected notice:
+   *  - only ADDRESSED recipients (a CC is context, not a debt);
+   *  - only open reports with no receipt from that session and not authored by it;
+   *  - nothing at all when nothing is owed.
    *
-   *  - only ADDRESSED recipients. A carbon copy is context, not a debt: nagging
-   *    every cc would teach the reader that this notice is noise.
-   *  - only reports that are still open and carry no receipt from this session,
-   *    so it can never ask for work already done.
-   *  - nothing at all when nothing is owed. An empty reminder on every session is
-   *    the fastest way to make the whole channel ignorable.
-   *
-   * It is injected, not recorded: no hop, no delivery, nothing for `report_check`
-   * to reconcile. The notice is a prompt, not a fact about the ledger.
-   * @param sessionId - the session that just became resident.
-   * @returns whether a notice was injected.
+   * A snapshot, not a ledger fact: no hop, no delivery. The text is refreshed
+   * after ledger mutations and once at load; the synchronous reader below
+   * never does I/O.
    */
-  async noticeForAgent(sessionId: string): Promise<boolean> {
-    const agent = sessionId === '' ? undefined : this.#host.getAgent(sessionId)
-    if (agent === undefined) return false
-    const owed: { report: string; subject: string; from: string; at: number }[] = []
+  async refreshOutstandingNotices(): Promise<void> {
+    const owedBySession = new Map<string, { report: string; subject: string; from: string; fromName?: string; at: number }[]>()
     for (const front of await listReports()) {
       if (front.status === 'closed') continue
-      if (!front.to.includes(sessionId)) continue
-      // A report this session authored is its own dispatch, not a debt.
-      if (front.authors.includes(sessionId) || front.from === sessionId) continue
+      const targets = [...new Set(front.to)].filter((target) => target !== front.from && !front.authors.includes(target))
+      if (targets.length === 0) continue
       const hops = await readHops(front.report)
-      const answered = hops.some((hop) => hop.actor === sessionId
-        && (hop.action === 'acked' || hop.action === 'closed'))
-      if (answered) continue
-      owed.push({ report: front.report, subject: front.subject, from: front.from, at: front.created })
+      for (const target of targets) {
+        const answered = hops.some((hop) => hop.actor === target
+          && (hop.action === 'acked' || hop.action === 'closed'))
+        if (answered) continue
+        const owed = owedBySession.get(target) ?? []
+        owed.push({
+          report: front.report,
+          subject: front.subject,
+          from: front.from,
+          ...(front.fromName === undefined ? {} : { fromName: front.fromName }),
+          at: front.created,
+        })
+        owedBySession.set(target, owed)
+      }
     }
-    if (owed.length === 0) return false
-    // Oldest first: the hand-off that has waited longest is the one to open first.
-    owed.sort((a, b) => a.at - b.at)
-    const shown = owed.slice(0, NOTICE_MAX_REPORTS)
-    const fingerprint = shown.map((entry) => entry.report).join(',')
-    if (this.#notices.get(sessionId) === fingerprint) return false
-    const senders = [...new Set(shown.map((entry) => entry.from))]
-    const names = new Map<string, string | undefined>()
-    for (const sender of senders) names.set(sender, await this.#host.describe(sender))
-    const listed = shown.map((entry) => {
-      const name = names.get(entry.from) ?? entry.from
-      return `${entry.report}「${entry.subject}」来自 ${name}（${formatTime(entry.at)}）`
-    })
-    const rest = owed.length > shown.length ? `；另有 ${owed.length - shown.length} 份没有列出` : ''
-    agent.inject({
-      id: `report-ledger:notice:${sessionId}:${fingerprint}`,
-      role: 'user',
-      content: [{
-        type: 'text',
-        text: `[report-ledger] 你是 ${sessionId}。有 ${owed.length} 份主送给你、还没有回执的汇报：${listed.join('、')}${rest}。`
-          + '先 report_read 读正文，再用 report_ack 回执或 report_contribute 写结论；这件事做完了就 report_close。',
-      }],
-      source: { kind: 'plugin:report-ledger', form: 'relay' },
-    })
-    this.#notices.set(sessionId, fingerprint)
-    return true
+    const texts = new Map<string, string>()
+    for (const [sessionId, owed] of owedBySession) {
+      // Oldest first: the hand-off that has waited longest is the one to open first.
+      owed.sort((a, b) => a.at - b.at)
+      const shown = owed.slice(0, NOTICE_MAX_REPORTS)
+      const listed = shown.map((entry) => {
+        const name = entry.fromName ?? entry.from
+        return `${entry.report}「${entry.subject}」来自 ${name}（${formatTime(entry.at)}）`
+      })
+      const rest = owed.length > shown.length ? `；另有 ${owed.length - shown.length} 份没有列出` : ''
+      texts.set(sessionId, `[report-ledger] 你是 ${sessionId}。有 ${owed.length} 份主送给你、还没有回执的汇报：${listed.join('、')}${rest}。`
+        + '先 report_read 读正文，再用 report_ack 回执或 report_contribute 写结论；这件事做完了就 report_close。')
+    }
+    // Swap atomically: a reader either sees the previous complete snapshot or the new one.
+    this.#outstandingTexts = texts
+  }
+
+  /**
+   * The cached outstanding-report context for one session. Synchronous by
+   * contract: prompt context providers run during assembly, so this only reads
+   * the snapshot `refreshOutstandingNotices` produced.
+   * @param sessionId - session whose context is being assembled.
+   * @returns the text to contribute, or `''` when nothing is owed.
+   */
+  outstandingNotice(sessionId: string): string {
+    return this.#outstandingTexts.get(sessionId) ?? ''
   }
 
   /**

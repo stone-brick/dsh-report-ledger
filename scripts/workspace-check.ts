@@ -529,6 +529,10 @@ const wiring = (options: WiringOptions = {}) => {
   const sections: string[] = []
   /** The text each prompt section was registered with, so wiring can read it. */
   const sectionTexts = new Map<string, unknown>()
+  /** The orders the sections were registered with, so relocation is testable. */
+  const sectionOrders = new Map<string, unknown>()
+  /** Dynamic prompt contexts registered by apply. */
+  const contexts = new Map<string, { order?: unknown; text?: unknown; required?: unknown; interpolate?: unknown }>()
   const listeners = new Map<string, (payload: { agent: { id: unknown } }) => unknown>()
   const routes = new Map<string, RouteHandler>()
   const registered: string[] = []
@@ -584,9 +588,17 @@ const wiring = (options: WiringOptions = {}) => {
     logger: { warn: (message: string) => { warnings.push(message) } },
     tools: { register: (definition: { name: string }) => { tools.push(definition.name); return () => {} } },
     systemPrompt: {
-      section: (section: { name: string; text?: unknown }) => {
+      section: (section: { name: string; order?: unknown; text?: unknown }) => {
         sections.push(section.name)
         sectionTexts.set(section.name, section.text)
+        sectionOrders.set(section.name, section.order)
+        return () => {}
+      },
+      // 0.3 names the centrally-owned prompt positions; mirror the official
+      // numeric value for TOOL_REPORT so the relocation is observable here.
+      getSectionOrder: (name: string): number => name === 'TOOL_REPORT' ? 2900 : 1_000_000,
+      context: (entry: { name: string; order?: unknown; text?: unknown; required?: unknown; interpolate?: unknown }) => {
+        contexts.set(entry.name, entry)
         return () => {}
       },
     },
@@ -604,7 +616,7 @@ const wiring = (options: WiringOptions = {}) => {
     },
   }
   return {
-    ctx, tools, sections, sectionTexts, listeners, routes, registered, disposed, warnings, effects, provided,
+    ctx, tools, sections, sectionTexts, sectionOrders, contexts, listeners, routes, registered, disposed, warnings, effects, provided,
     mount: (): void => { for (const injection of injections) injection(scoped) },
   }
 }
@@ -643,6 +655,17 @@ check('the protocol section says this deployment has no working trees',
   typeof wiredProtocol === 'string' ? wiredProtocol.slice(-120) : String(wiredProtocol))
 check('both prompt sections are registered by default',
   wired.sections.join() === 'plugin:report-ledger,plugin:report-ledger:partnership', wired.sections.join())
+check('protocol sections use the host-owned TOOL_REPORT ordering',
+  wired.sectionOrders.get('plugin:report-ledger') === 2900
+    && wired.sectionOrders.get('plugin:report-ledger:partnership') === 2901,
+  `${String(wired.sectionOrders.get('plugin:report-ledger'))}/${String(wired.sectionOrders.get('plugin:report-ledger:partnership'))}`)
+const wiredContext = wired.contexts.get('plugin:report-ledger:outstanding')
+check('apply registers the outstanding-report dynamic context',
+  wiredContext !== undefined && typeof wiredContext.text === 'function', String(wiredContext))
+check('the outstanding context is required and keeps report text literal',
+  wiredContext?.required === true && wiredContext?.interpolate === false, JSON.stringify(wiredContext))
+check('the outstanding context renders nothing for a session with no debt',
+  typeof wiredContext?.text === 'function' && (wiredContext.text as (c: unknown) => string)({ session: { id: 'session-nobody' } }) === '')
 wired.effects[wired.effects.length - 1]?.()
 check('disposing the registration effect removes every route in reverse',
   wired.disposed.join() === [WORKTREES_PATH, TIMELINE_PATH, REPORT_PATH].join() && wired.routes.size === 0,
@@ -665,6 +688,7 @@ const quiet = wiring()
 apply(quiet.ctx as never, { announceToAgent: false })
 quiet.mount()
 check('announceToAgent:false suppresses the prompt sections', quiet.sections.length === 0, quiet.sections.join())
+check('announceToAgent:false suppresses the dynamic context too', quiet.contexts.size === 0, [...quiet.contexts.keys()].join())
 check('announceToAgent:false still registers the endpoints and the tools',
   quiet.routes.size === 3 && quiet.tools.includes('report_read'), `${quiet.routes.size} ${quiet.tools.join(',')}`)
 
@@ -949,6 +973,64 @@ try {
 } finally {
   Date.now = realNow
 }
+
+// ---------------------------------------------------------------------------
+// 10. peer_wake prefers the official session controller when it is composed
+// ---------------------------------------------------------------------------
+interface ResumeControllerLike {
+  resolveAgent?: (id: never) => Promise<{ readonly agent?: { readonly id: unknown }; readonly error?: unknown }>
+}
+const resumeControl = (options: { starter?: boolean; controller?: ResumeControllerLike }) => {
+  const calls = { controller: [] as string[], resume: 0 }
+  const starter = options.starter === true
+    ? { options: { provider: 'p', model: 'm' }, session: { requestHeader: () => ({ config: { provider: 'p', model: 'm' } }) } }
+    : undefined
+  const ctx = {
+    agents: {
+      get: (id: string) => options.starter === true && id === 'session-starter' ? starter : undefined,
+      list: () => [],
+      create: async () => { throw new Error('fixture: not used by resume') },
+      resume: async () => { calls.resume += 1; return { agent: { id: 'session-direct-resume' } } },
+    },
+    get: (name: string) => {
+      if (name === 'sessionController') return options.controller
+      if (name === 'sessionPersistence') return {}
+      return undefined
+    },
+    logger: { warn() {} },
+  }
+  return { host: buildPeerHost(ctx as never, host()), calls }
+}
+
+const controllerCalls: string[] = []
+const controlled = resumeControl({
+  controller: { resolveAgent: async (id) => { controllerCalls.push(String(id)); return { agent: { id: 'session-via-controller' } } } },
+})
+const resumedControlled = await controlled.host.resumePeer({ sessionId: 'session-away', startedBy: 'session-starter' })
+check('peer_wake uses the official session controller when one is composed',
+  resumedControlled.id === 'session-via-controller' && controllerCalls.join() === 'session-away' && controlled.calls.resume === 0,
+  `${resumedControlled.id} ctrl=${controllerCalls.join()} direct=${controlled.calls.resume}`)
+
+const refusedController = resumeControl({
+  controller: { resolveAgent: async () => ({ error: { code: 'session/writer-held' } }) },
+})
+let controllerRefusal = ''
+try {
+  await refusedController.host.resumePeer({ sessionId: 'session-away', startedBy: 'session-starter' })
+} catch (error) {
+  controllerRefusal = error instanceof Error ? error.message : String(error)
+}
+check('a controller refusal with no starter names the controller error',
+  controllerRefusal.includes('session/writer-held') && controllerRefusal.includes('no longer resident'), controllerRefusal)
+
+const fallbackResume = resumeControl({
+  starter: true,
+  controller: { resolveAgent: async () => ({ error: { code: 'session/agent-busy' } }) },
+})
+const fallbackResult = await fallbackResume.host.resumePeer({ sessionId: 'session-away', startedBy: 'session-starter' })
+check('a controller refusal with a live starter keeps the direct resume fallback',
+  fallbackResult.id === 'session-direct-resume' && fallbackResume.calls.resume === 1,
+  `${fallbackResult.id} direct=${fallbackResume.calls.resume}`)
 
 let failures = 0
 for (const [label, ok, detail] of checks) {

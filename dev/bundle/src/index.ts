@@ -259,7 +259,9 @@ export function installDevMode(ctx: Context, peers: HostPeers, service: HostServ
 
   disposers.push(ctx.systemPrompt.section({
     name: DEV_SECTION,
-    order: DEV_SECTION_ORDER,
+    order: typeof ctx.systemPrompt.getSectionOrder === 'function'
+      ? ctx.systemPrompt.getSectionOrder('TOOL_REPORT') + 2
+      : DEV_SECTION_ORDER,
     // A prompt file is prose authored for a model, not a template: `{{` in it must
     // stay literal rather than fail assembly as an unknown variable.
     interpolate: false,

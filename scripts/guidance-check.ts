@@ -65,6 +65,9 @@ check('the decision section covers two sessions on the same checkout',
   PROTOCOL.includes('同一仓库') && PROTOCOL.includes('`report_list` 查'))
 check('the decision section covers an arriving digest',
   PROTOCOL.includes('[report R-xxxx — addressed to you]'))
+check('the decision section hands within-tree task tracking to Agent Teams',
+  PROTOCOL.includes('team_task_*') && PROTOCOL.includes('同一 subagent 树内')
+    && PROTOCOL.includes('跨会话/跨树的交接'))
 // Cross-references into the conventions are by number; a renumber that misses
 // them would leave the decision section pointing at nothing.
 for (const n of ['3. ', '4. ', '6. ']) check(`convention ${n.trim()} exists`, PROTOCOL.includes(`\n${n}`))

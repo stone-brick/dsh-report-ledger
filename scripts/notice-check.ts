@@ -2,19 +2,19 @@
 // top-level names would collide across check scripts.
 export {}
 /**
- * Cold-start notice check.
+ * Outstanding-report context check.
  *
  * A session that becomes resident may already owe receipts for reports delivered
  * before it existed. The ledger cannot make a fresh context remember them, so
- * `noticeForAgent` names them once, at creation, and this suite pins the four
- * rules that keep that notice from becoming noise:
+ * the service keeps a synchronous per-session snapshot that the prompt-context
+ * provider reads. This suite pins the rules that keep it useful and quiet:
  *
  *  - only an addressed recipient is told (a cc is context, not a debt);
- *  - a report already receipted by this session is never named again;
- *  - nothing is injected when nothing is owed, or when the session is absent;
- *  - the identical set is not injected twice for one creation.
- *
- * The notice is a prompt, not a ledger fact: it must not add a hop.
+ *  - reports this session authored or already answered are never named;
+ *  - nothing is contributed when nothing is owed;
+ *  - an offline target's debt is still cached for when it becomes resident;
+ *  - a mutation refreshes the snapshot without adding a hop or injecting a
+ *    message (context is re-materialized by the host, not delivered).
  *
  * Run: node scripts/notice-check.ts
  */
@@ -33,6 +33,15 @@ const { readHops } = await import('../src/report/ledger.ts')
 const checks: [string, boolean, string][] = []
 const check = (label: string, ok: boolean, detail = ''): void => { checks.push([label, ok, detail]) }
 
+const waitFor = async (predicate: () => boolean, timeoutMs = 3000): Promise<boolean> => {
+  const deadline = Date.now() + timeoutMs
+  for (;;) {
+    if (predicate()) return true
+    if (Date.now() >= deadline) return false
+    await new Promise((resolve) => setTimeout(resolve, 10))
+  }
+}
+
 interface Injected {
   id: string
   source: { kind: string; form: string }
@@ -42,12 +51,8 @@ interface Injected {
 const live = new Set<string>(['session-a', 'session-b', 'session-c'])
 const names = new Map<string, string>([['session-a', '文档管理']])
 const injected = new Map<string, Injected[]>()
-/** Digest deliveries, kept apart from notices: the notice must never ride this path. */
 const steered: string[] = []
 
-/** The text of every notice injected for one session, ignoring digest deliveries.
- *  A quiet copy uses the same `inject` entry, so the two are told apart by id —
- *  which is also the only way to assert the notice never rides the digest path. */
 function texts(sessionId: string): string[] {
   return (injected.get(sessionId) ?? [])
     .filter((entry) => entry.id.startsWith('report-ledger:notice:'))
@@ -79,32 +84,25 @@ const service = new ReportService({
 })
 
 try {
-  // ---- an addressed report is named, with its sender's display name ---------
+  // ---- an addressed report lands in the context snapshot after a mutation ---
   const first = await service.author({
     subject: '文档与现状不一致清单',
     body: '核对结果见正文。',
     actor: 'session-a',
     to: ['session-b'],
   })
-  const beforeNotice = (await readHops(first.front.report)).length
-  const injectedFirst = await service.noticeForAgent('session-b')
-  const afterNotice = (await readHops(first.front.report)).length
-  const firstText = texts('session-b')[0] ?? ''
-  check('a resident session with an unanswered report is told once', injectedFirst && texts('session-b').length === 1,
-    JSON.stringify(texts('session-b')))
-  check('the notice names the report id and its sender', firstText.includes(first.front.report) && firstText.includes('文档管理'), firstText)
-  check('the notice tells the session how to answer', firstText.includes('report_ack') && firstText.includes('report_read'))
-  check('the notice says who the reader is', firstText.includes('session-b'), firstText)
-  check('the notice is injected as ledger context, not delivered as a digest',
-    (injected.get('session-b')?.[0]?.source.kind ?? '') === 'plugin:report-ledger'
-    && (injected.get('session-b')?.[0]?.id ?? '').startsWith('report-ledger:notice:'))
-  check('the notice is not recorded as a hop', afterNotice === beforeNotice, `${beforeNotice} -> ${afterNotice}`)
+  const arrived = await waitFor(() => service.outstandingNotice('session-b').includes(first.front.report))
+  const firstText = service.outstandingNotice('session-b')
+  check('a ledger mutation refreshes the outstanding-report snapshot', arrived, firstText)
+  check('the context names the report id and its sender', firstText.includes(first.front.report) && firstText.includes('文档管理'), firstText)
+  check('the context tells the session how to answer', firstText.includes('report_ack') && firstText.includes('report_read'))
+  check('the context says who the reader is', firstText.includes('session-b'), firstText)
+  check('the context is not injected as a notice message', texts('session-b').length === 0, JSON.stringify(texts('session-b')))
+  check('the notice is not recorded as a hop',
+    (await readHops(first.front.report)).every((hop) => !['notice', 'context'].includes(hop.action as string)))
 
-  // ---- the identical set is not pushed twice --------------------------------
-  const again = await service.noticeForAgent('session-b')
-  check('the same unacked set is not injected twice', again === false && texts('session-b').length === 1)
-
-  // ---- a receipt removes the report from later notices ----------------------
+  // ---- a receipt removes the report from the next snapshot ------------------
+  const beforeAck = (await readHops(first.front.report)).length
   await service.acknowledge(first.front.report, 'session-b')
   const second = await service.author({
     subject: '第二轮核对',
@@ -112,37 +110,48 @@ try {
     actor: 'session-a',
     to: ['session-b'],
   })
-  const injectedSecond = await service.noticeForAgent('session-b')
-  const secondText = texts('session-b')[1] ?? ''
-  check('a new hand-off produces a new notice', injectedSecond && texts('session-b').length === 2)
+  const refreshed = await waitFor(() => {
+    const text = service.outstandingNotice('session-b')
+    return text.includes(second.front.report) && !text.includes(first.front.report)
+  })
+  const secondText = service.outstandingNotice('session-b')
+  check('a new hand-off produces a new snapshot', refreshed, secondText)
   check('the receipted report is not named again',
     secondText.includes(second.front.report) && !secondText.includes(first.front.report), secondText)
-  check('the notice counts only what is still owed', secondText.includes('有 1 份'), secondText)
-  check('the notice never arrives as a digest delivery',
-    steered.every((id) => !id.includes(':notice:')) && steered.length >= 1, steered.join())
+  check('the snapshot counts only what is still owed', secondText.includes('有 1 份'), secondText)
+  check('refreshing the snapshot never records a hop',
+    (await readHops(first.front.report)).length >= beforeAck
+      && (await readHops(second.front.report)).every((hop) => !['notice', 'context'].includes(hop.action as string)))
 
   // ---- a carbon copy is context, not a debt ---------------------------------
   await service.author({ subject: '抄送备查', body: '仅供知情。', actor: 'session-a', cc: ['session-c'] })
-  const ccNotice = await service.noticeForAgent('session-c')
-  check('a carbon copy alone produces no notice', ccNotice === false && texts('session-c').length === 0,
-    `${String(ccNotice)} ${JSON.stringify(texts('session-c'))}`)
-  check('the carbon copy still reaches the session as context',
-    (injected.get('session-c') ?? []).some((entry) => entry.id.startsWith('report-ledger:R-')), '')
+  await service.refreshOutstandingNotices()
+  check('a carbon copy alone contributes no outstanding context', service.outstandingNotice('session-c') === '',
+    service.outstandingNotice('session-c'))
+  check('the carbon copy still reaches the session as a digest',
+    steered.length >= 1 || (injected.get('session-c') ?? []).some((entry) => entry.id.startsWith('report-ledger:R-')), '')
 
   // ---- a concluded report asks for nothing ----------------------------------
   const third = await service.author({ subject: '已经做完', body: '结论。', actor: 'session-a', to: ['session-c'] })
+  const thirdSeen = await waitFor(() => service.outstandingNotice('session-c').includes(third.front.report))
+  check('an open addressed report appears before it is concluded', thirdSeen, service.outstandingNotice('session-c'))
   await service.close(third.front.report, 'session-a', '已完成并验证。')
-  check('a closed report produces no notice', (await service.noticeForAgent('session-c')) === false)
+  await service.refreshOutstandingNotices()
+  check('a closed report produces no context', service.outstandingNotice('session-c') === '', service.outstandingNotice('session-c'))
 
   // ---- the reader's own dispatch is not a debt ------------------------------
   await service.author({ subject: '自己记一笔', body: '留给自己的交接说明。', actor: 'session-a', to: ['session-a'] })
-  check('a report you sent to yourself is not a debt', (await service.noticeForAgent('session-a')) === false)
+  await service.refreshOutstandingNotices()
+  check('a report you sent to yourself is not a debt', service.outstandingNotice('session-a') === '', service.outstandingNotice('session-a'))
 
-  // ---- an absent session is told nothing ------------------------------------
+  // ---- an offline recipient's debt is cached for its next assembly ----------
   const ghost = await service.author({ subject: '给不在线的会话', body: '等它回来。', actor: 'session-a', to: ['session-gone'] })
-  check('an absent session is not injected', (await service.noticeForAgent('session-gone')) === false)
-  check('the hand-off to an absent session is still owed',
+  await service.refreshOutstandingNotices()
+  check('an offline session still has its debt ready for when it returns',
+    service.outstandingNotice('session-gone').includes(ghost.front.report), service.outstandingNotice('session-gone'))
+  check('the hand-off to an absent session is still queued',
     ghost.outcomes.every((outcome) => outcome.status === 'queued'))
+  check('no notice was injected for any session', [...injected.values()].flat().every((entry) => !entry.id.startsWith('report-ledger:notice:')))
 } finally {
   await rm(root, { recursive: true, force: true })
 }

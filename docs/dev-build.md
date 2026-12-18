@@ -5,8 +5,8 @@
 ```sh
 pnpm build        # 三个产物：lib/index.js（host 半）、lib/client.js（client 半）、
                   # dev/bundle/lib/index.js（开发者附加包，不发布、不在 files 白名单里）
-pnpm test         # 十九套确定性检查共 1346 项断言：账本内核与生命周期 143 + 提示词角色分流 95
-                  # + 投递幂等与送达诊断 53 + 冷启动点名 17 + attention 结构化提问 33 + 开发者名册 53 + 开发者归档 29
+pnpm test         # 十九套确定性检查共 1348 项断言：账本内核与生命周期 143 + 提示词角色分流 96
+                  # + 投递幂等与送达诊断 53 + 冷启动点名 18 + attention 结构化提问 33 + 开发者名册 53 + 开发者归档 29
                   # + 退役交接 30
                   # + 读路径（前缀读/签名缓存/单趟投递/正文窗口与大纲/线程视图/时间戳与 created）114
                   # + 时间线装配与路由守卫 91
@@ -20,7 +20,7 @@ pnpm test         # 十九套确定性检查共 1346 项断言：账本内核与
                   # + 两界面共选（画布 ↔ 汇报列表：悬停来源/打开状态/标签点击）15
                   # + 宿主桌面打开（可用性/应用列表/默认·指定·reveal/失败降级）13
                   #（不需要 DSH，不触碰真实账本，不启动服务器；worktree 相关的四套会在临时目录里建真仓库）
-pnpm test:tools   # 工作区工具面 + 宿主接线 + 同伴名册 + 读路径工具面 278 项（84 + 71 + 117 + 6）—— 只能在有官方包层的地方跑，见下
+pnpm test:tools   # 工作区工具面 + 宿主接线 + 同伴名册 + 读路径工具面 286 项（84 + 79 + 117 + 6）—— 只能在有官方包层的地方跑，见下
 pnpm typecheck    # 对部署中的 harness 类型做全量类型检查
 pnpm check        # 以上三者的合并，也就是完整的本地门禁
 ```
@@ -145,7 +145,7 @@ package.json 里声明**的包：本机靠 `node_modules/@deepseek-ai` 的 junct
   - **兼容记录**：`package.json` 的 `dshReleases` 补 `0.2.2-rc.5: compatible`。
 - **DSH 0.3.0-rc.3 已实测（2026-12-17）**：`npm i @deepseek-ai/dsh@0.3.0-rc.3 --prefix <scratch>` 得到官方包层（含类型），junction 到仓库 `node_modules/@deepseek-ai` 后：
   - **迁移的三处**：① Cordis 4.2.1 的上下文代理对未注入属性的读取直接抛错，`ctx.root` 已不是属性，改用 `ctx[Context.root]`（`claimInstanceSlot`）；② Web 路由默认 `auth: 'required'`（0.3 起），三个只读端点显式传 `auth: 'anonymous'`，否则旧路径一律 401；③ `sessionProjectionCache.cachedSnapshot` / `cachedPredecessorTitle` 被移除，标题零 I/O 路径改走 `ctx.sessionProjections.getProjectionsFromCache(header, ['title'], { acceptLowerFormatVersion: true })`（`workspace-check` 的假服务同步迁移）。`systemPrompt.section`、`tools.register`、`agent/created`、`session/event`、`agents.create/resume`、工作区 `attachSession` 的契约在 0.3.0-rc.3 不变。
-  - **验证**：`pnpm check` 全绿（`pnpm test` 19 套 1346 项 + `pnpm test:tools` 278 项 + typecheck 对照 0.3.0-rc.3 类型）；`lib/index.js` 重新构建并装入 desktop profile。真实桌面进程里：`list_plugins` 的 `include:report-ledger` 从 `failed`（`cannot get property "root" without inject`）变为 `active`；提示词段出现；`report_list` 可读；三个 HTTP 端点 200；`report_author` 自投递 R-0020 → 摘要送达 → `report_ack` → `report_close` 全程成立；客户端 `conversation.view` 槽位上 `report-ledger` occupant 为 active。
+  - **验证**：`pnpm check` 全绿（`pnpm test` 19 套 1348 项 + `pnpm test:tools` 286 项 + typecheck 对照 0.3.0-rc.3 类型）；`lib/index.js` 重新构建并装入 desktop profile。真实桌面进程里：`list_plugins` 的 `include:report-ledger` 从 `failed`（`cannot get property "root" without inject`）变为 `active`；提示词段出现；`report_list` 可读；三个 HTTP 端点 200；`report_author` 自投递 R-0020 → 摘要送达 → `report_ack` → `report_close` 全程成立；客户端 `conversation.view` 槽位上 `report-ledger` occupant 为 active。
   - **兼容记录**：`package.json` 的 `dshReleases` 补 `0.3.0-rc.3: compatible`。
   - **已知限制**：客户端**没有**在浏览器里实际点开标签页验证（只确认 occupant active），React 19 类型面没有逐项迁移；`dsh.compatibility` 字段本身是死字段，真正的运行时关卡是引擎/peer 依赖（本包没有声明，任意版本可加载）。
 - **宿主半的运行时外部依赖有三条**：`@deepseek-ai/dsh-tools` 与 `@deepseek-ai/dsh-workspace`（都由 profile 提供，**不在 package.json 里声明**），以及 `yaml`（声明在 `dependencies` 里，由包管理器安装；front matter 的 YAML 编解码用它）。`lib/` 随源码提交，固定 Commit 里就带着可运行的构建产物。

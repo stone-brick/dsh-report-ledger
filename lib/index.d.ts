@@ -1513,29 +1513,34 @@ declare class ReportService {
    */
   flushForAgent(sessionId: string): Promise<readonly DeliveryOutcome[]>;
   /**
-   * Tell one session about reports addressed to it that it has never answered.
+   * Recompute the outstanding-report text every addressed session gets as
+   * dynamic prompt context (`ctx.systemPrompt.context`).
    *
-   * This is the cold-start half of adoption. A fresh context has no memory of a
-   * hand-off delivered before it existed, and a listing shows it a ledger that
-   * says nothing about *this* agent — which is exactly when a session surveys the
-   * ledger once and leaves. Naming the reports gives the first step something to
-   * act on that a summary count cannot.
+   * A fresh context has no memory of a hand-off delivered before it existed,
+   * and a listing shows it a ledger that says nothing about *this* agent. Naming
+   * the reports gives the model its first thing to act on, instead of an empty
+   * catalogue. The snapshot is then kept current by the prompt assembly itself:
+   * the host materializes it as durable user-role context and re-records it
+   * after compaction removed it.
    *
-   * Deliberately narrower than a status line:
+   * Rules, unchanged from the old injected notice:
+   *  - only ADDRESSED recipients (a CC is context, not a debt);
+   *  - only open reports with no receipt from that session and not authored by it;
+   *  - nothing at all when nothing is owed.
    *
-   *  - only ADDRESSED recipients. A carbon copy is context, not a debt: nagging
-   *    every cc would teach the reader that this notice is noise.
-   *  - only reports that are still open and carry no receipt from this session,
-   *    so it can never ask for work already done.
-   *  - nothing at all when nothing is owed. An empty reminder on every session is
-   *    the fastest way to make the whole channel ignorable.
-   *
-   * It is injected, not recorded: no hop, no delivery, nothing for `report_check`
-   * to reconcile. The notice is a prompt, not a fact about the ledger.
-   * @param sessionId - the session that just became resident.
-   * @returns whether a notice was injected.
+   * A snapshot, not a ledger fact: no hop, no delivery. The text is refreshed
+   * after ledger mutations and once at load; the synchronous reader below
+   * never does I/O.
    */
-  noticeForAgent(sessionId: string): Promise<boolean>;
+  refreshOutstandingNotices(): Promise<void>;
+  /**
+   * The cached outstanding-report context for one session. Synchronous by
+   * contract: prompt context providers run during assembly, so this only reads
+   * the snapshot `refreshOutstandingNotices` produced.
+   * @param sessionId - session whose context is being assembled.
+   * @returns the text to contribute, or `''` when nothing is owed.
+   */
+  outstandingNotice(sessionId: string): string;
   /**
    * Deliver every held hand-off owed to any of these sessions, in one ledger pass.
    *

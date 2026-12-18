@@ -423,6 +423,28 @@ interface WorkspaceRegistryLike {
 }
 
 /**
+ * Optional DSH session controller (web/desktop compositions only).
+ *
+ * It resolves or cold-resumes an ordinary Session using the preset it recorded
+ * — the same path the GUI uses — and keeps the resumed Agent resident. The
+ * plugin probes it with `ctx.get`, so headless builds without the controller
+ * keep the direct `ctx.agents.resume` fallback.
+ */
+interface SessionControllerLike {
+  resolveAgent?(sessionId: never): Promise<{ readonly agent?: { readonly id: unknown }; readonly error?: unknown }>
+}
+
+/** One human-readable token from a Session-controller failure. */
+function sessionErrorText(error: unknown): string {
+  if (error !== null && typeof error === 'object') {
+    const fields = error as Record<string, unknown>
+    if (typeof fields.code === 'string') return fields.code
+    if (typeof fields.message === 'string') return fields.message
+  }
+  return String(error)
+}
+
+/**
  * The host capabilities the peer bundle reaches for, named one by one.
  *
  * Narrower than {@link Context} on purpose, and the narrowing earns two things:
@@ -777,6 +799,9 @@ const SESSION_LISTING_TTL_MS = 15_000
  * promptly a due retry is noticed; it is not an attempt rate. A sweep runs only
  * while {@link ReportService.hasDeliveryTrouble} is true.
  */
+/** Dynamic-context order: after the host's runtime facts band (≤220). */
+const NOTICE_CONTEXT_ORDER = 300
+
 const DELIVERY_RETRY_SWEEP_MS = 30_000
 
 /**
@@ -1426,11 +1451,28 @@ export function buildPeerHost(ctx: PeerHostContext, host: HostBundle): PeerHost 
      * @returns the resumed session id.
      */
     async resumePeer(input: { sessionId: string; startedBy: string }): Promise<{ id: string }> {
+      // On web/desktop profiles the official session controller already knows
+      // how to resume an ordinary Session from its recorded preset and keeps it
+      // resident like the GUI does. It also does not need the starter to be
+      // online, which lifts the old limitation for those profiles. Any refusal
+      // falls through to the existing direct resume below.
+      let controllerFailure: string | undefined
+      const controller = ctx.get('sessionController') as SessionControllerLike | undefined
+      if (controller !== undefined && typeof controller.resolveAgent === 'function') {
+        try {
+          const resolved = await controller.resolveAgent(input.sessionId as never)
+          if (resolved.agent !== undefined) return { id: String(resolved.agent.id) }
+          controllerFailure = sessionErrorText(resolved.error ?? 'no agent')
+        } catch (error) {
+          controllerFailure = sessionErrorText(error)
+        }
+      }
       const starter = ctx.agents.get(input.startedBy as never)
       if (starter === undefined) {
         throw new Error(
           `the session that started it (${input.startedBy}) is no longer resident, so the peer has no composition `
-          + 'and no model route to be resumed under',
+          + 'and no model route to be resumed under'
+          + (controllerFailure === undefined ? '' : ` (session controller: ${controllerFailure})`),
         )
       }
       const resume = ctx.agents.resume
@@ -1681,20 +1723,9 @@ export function mountHost(ctx: Context, config?: Config): HostHalf {
     // A resident id is exactly what the corpus cache cannot have seen yet, so
     // drop it before the tab can ask for that session's timeline.
     host.invalidateSessionListing?.()
-    // The notice goes first and the pump is chained after it, not started beside
-    // it: a notice describes hand-offs delivered to an earlier context that were
-    // never answered, and it must not race the digest this creation is about to
-    // deliver and then name it a second time. Neither step may fail agent
-    // creation, so each failure is logged where it happens and the pump still runs.
-    void service.noticeForAgent(sessionId)
-      .catch((error: unknown) => {
-        ctx.logger?.warn?.(`report-ledger: outstanding-report notice for ${sessionId} failed: ${String(error)}`)
-      })
-      .then(async () => {
-        await service.flushForAgent(sessionId).catch((error: unknown) => {
-          ctx.logger?.warn?.(`report-ledger: deferred delivery to ${sessionId} failed: ${String(error)}`)
-        })
-      })
+    void service.flushForAgent(sessionId).catch((error: unknown) => {
+      ctx.logger?.warn?.(`report-ledger: deferred delivery to ${sessionId} failed: ${String(error)}`)
+    })
     return undefined
   })
 
@@ -1775,6 +1806,12 @@ export function mountHost(ctx: Context, config?: Config): HostHalf {
   // never thrown, and the pass is idempotent: pending is derived from the transfer
   // path, so a session with nothing queued costs nothing beyond the digest scan.
   queueMicrotask(() => {
+    // Warm the synchronous snapshot the prompt context reads. It is derived
+    // from the ledger, so it must be ready before the first assembly; failures
+    // are logged and leave the last good snapshot in place.
+    void service.refreshOutstandingNotices().catch((error: unknown) => {
+      ctx.logger?.warn?.(`report-ledger: outstanding-report context refresh failed: ${String(error)}`)
+    })
     let live: readonly { readonly id: unknown }[]
     try {
       live = ctx.agents.list()
@@ -1828,10 +1865,19 @@ export function mountHost(ctx: Context, config?: Config): HostHalf {
   // parameters, because the tool schema list (the real gate) does not expose
   // them and a model that only read the prose would probe a tool that is not
   // there and get a bare `unknown tool`.
+  // DSH 0.3 owns the numeric layout of prompt sections behind named orders;
+  // TOOL_REPORT (2900, right after TOOL_SUBAGENT) is the anchor meant for the
+  // report family. Older hosts without getSectionOrder fall back to the legacy
+  // constants unchanged.
+  const protocolOrder = typeof ctx.systemPrompt.getSectionOrder === 'function'
+    ? ctx.systemPrompt.getSectionOrder('TOOL_REPORT')
+    : SECTION_ORDER
+  const partnershipOrder = protocolOrder + (PARTNERSHIP_SECTION_ORDER - SECTION_ORDER)
+
   ctx.effect(
     () => ctx.systemPrompt.section({
       name: 'plugin:report-ledger',
-      order: SECTION_ORDER,
+      order: protocolOrder,
       text: protocolText(worktree.enabled),
     }),
     'report-ledger: protocol section',
@@ -1843,10 +1889,34 @@ export function mountHost(ctx: Context, config?: Config): HostHalf {
   ctx.effect(
     () => ctx.systemPrompt.section({
       name: 'plugin:report-ledger:partnership',
-      order: PARTNERSHIP_SECTION_ORDER,
+      order: partnershipOrder,
       text: partnershipText,
     }),
     'report-ledger: partnership section',
+  )
+
+  // Dynamic context: outstanding addressed reports are materialized by the host
+  // as a durable user-role snapshot. Unlike an injected message, the host
+  // re-records it when the text changes or when compaction removes it.
+  // `interpolate: false` keeps report subjects literal; a provider that throws
+  // must not fail the whole assembly.
+  ctx.effect(
+    () => ctx.systemPrompt.context({
+      name: 'plugin:report-ledger:outstanding',
+      order: NOTICE_CONTEXT_ORDER,
+      required: true,
+      interpolate: false,
+      text: (context) => {
+        try {
+          const session = (context as { session?: { id?: unknown }; agent?: { session?: { id?: unknown } } })
+          const id = session.session?.id ?? session.agent?.session?.id
+          return id === undefined || id === null ? '' : service.outstandingNotice(String(id))
+        } catch {
+          return ''
+        }
+      },
+    }),
+    'report-ledger: outstanding-report context',
   )
 
   return half

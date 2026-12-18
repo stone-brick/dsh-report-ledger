@@ -1298,7 +1298,7 @@ function installDevMode(ctx, peers, service) {
 	const disposers = [];
 	disposers.push(ctx.systemPrompt.section({
 		name: DEV_SECTION,
-		order: 202,
+		order: typeof ctx.systemPrompt.getSectionOrder === "function" ? ctx.systemPrompt.getSectionOrder("TOOL_REPORT") + 2 : 202,
 		interpolate: false,
 		text: (context) => {
 			try {

@@ -69,9 +69,10 @@ export interface ParsedRoster {
 /**
  * Order of the developer-mode prompt section.
  *
- * Directly after the protocol pair (200, 201): the two shipped sections explain
- * the ledger, and this one — only for a developer agent — says what that agent
- * is measuring.
+ * Fallback order for hosts without named prompt-section orders. DSH 0.3 places
+ * this section at `getSectionOrder('TOOL_REPORT') + 2`, directly after the
+ * protocol pair (2900, 2901). The two shipped sections explain the ledger, and
+ * this one — only for a developer agent — says what that agent is measuring.
  */
 export const DEV_SECTION_ORDER = 202
 
