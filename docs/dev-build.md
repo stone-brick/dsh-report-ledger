@@ -148,6 +148,10 @@ package.json 里声明**的包：本机靠 `node_modules/@deepseek-ai` 的 junct
   - **验证**：`pnpm check` 全绿（`pnpm test` 19 套 1352 项 + `pnpm test:tools` 287 项 + typecheck 对照 0.3.0-rc.3 类型）；`lib/index.js` 重新构建并装入 desktop profile。真实桌面进程里：`list_plugins` 的 `include:report-ledger` 从 `failed`（`cannot get property "root" without inject`）变为 `active`；提示词段出现；`report_list` 可读；三个 HTTP 端点 200；`report_author` 自投递 R-0020 → 摘要送达 → `report_ack` → `report_close` 全程成立；客户端 `conversation.view` 槽位上 `report-ledger` occupant 为 active。
   - **兼容记录**：`package.json` 的 `dshReleases` 补 `0.3.0-rc.3: compatible`。
   - **已知限制**：客户端**没有**在浏览器里实际点开标签页验证（只确认 occupant active），React 19 类型面没有逐项迁移；`dsh.compatibility` 字段本身是死字段，真正的运行时关卡是引擎/peer 依赖（本包没有声明，任意版本可加载）。
+- **DSH 0.3.0-rc.4 已实测（2026-12-18）**：官方 `dsh-v0.3.0-rc.3...dsh-v0.3.0-rc.4` 共 4 个提交；除各包 `package.json` 版本号外，源码改动只在 `packages/shell/tool-bash` 与 `packages/client/ui-tool`（bash/terminal 卡片描述与模型/测试），**没有新增 upgrade-guide，也没有触及本插件使用的 service、事件、slot、Remote 或工具协议**。插件无需改源码。
+  - 用 `@deepseek-ai/dsh@0.3.0-rc.4` 包层替换仓库 `node_modules/@deepseek-ai` junction 后，`pnpm check` 全绿（`pnpm test` 19 套 1352 项 + `pnpm test:tools` 287 项 + typecheck 对照 rc.4 类型）。
+  - 运行中的 desktop 为 `0.3.0-rc.4`：`include:report-ledger` 仍为 `active`；`report_check` 检查 21 份汇报全部一致；两个只读端点 200；system prompt 仍以 order 2900/2901 激活；客户端 bundle 与已发布 0.2.8 相同（本次仅版本号与兼容声明变更，未重建逻辑）。
+  - **兼容记录**：`package.json` 的 `dshReleases` 补 `0.3.0-rc.4: compatible`；版本升为 `0.2.9`。
 - **宿主半的运行时外部依赖有三条**：`@deepseek-ai/dsh-tools` 与 `@deepseek-ai/dsh-workspace`（都由 profile 提供，**不在 package.json 里声明**），以及 `yaml`（声明在 `dependencies` 里，由包管理器安装；front matter 的 YAML 编解码用它）。`lib/` 随源码提交，固定 Commit 里就带着可运行的构建产物。
 - **浏览器半 require** `react`、`react/jsx-runtime` 与 `@deepseek-ai/dsh-client-ui-primitives`（面板里的按钮、芯片、悬停、状态点、输入框与正文渲染全部用它，与内置的 Chat / 轨迹视图同一套），其余全部内联。宿主半在 headless profile 里同样可用（没有 web server 时只是少了那三个只读端点）。
 - ⚠️ 于是浏览器半多了一条硬依赖：**shell 的冻结模块表里必须有 `dsh-client-ui-primitives`**。它自带的对话视图就依赖它，所以缺了它意味着那个 shell 本身已经坏了；真缺的话失败模式是「汇报标签页不出现」而不是整个 GUI 崩。
