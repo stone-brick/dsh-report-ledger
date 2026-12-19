@@ -1,15 +1,22 @@
 # 社区市场上架材料
 
-本目录是 `dsh-report-ledger` 投稿到两个社区目录的定稿元数据与可直接复制的条目。**状态截至 2026-12-18：材料已准备，尚未向上游提交 PR，也未在网站填写提交表单。** 本目录不随 npm 包发布（`package.json` 的 `files` 白名单不含 `docs/`）。
+本目录是 `dsh-report-ledger` 投稿到两个社区目录的定稿元数据与投稿条目。**状态截至 2026-12-19：两个 PR 均已提交并保持开放，等待上游审核、门禁与合并；尚未上架。** 本目录不随 npm 包发布（`package.json` 的 `files` 白名单不含 `docs/`）。
 
 ## 当前状态
 
-| 渠道 | 状态 | 上游仓库 | 上游目标路径 | 本地定稿 |
+| 渠道 | 状态 | 上游 PR | 上游目标路径 | 仓库内定稿 |
 |---|---|---|---|---|
-| [awesome-dsh-plugin.com](https://awesome-dsh-plugin.com/) | 待提交，未开 PR | [awesome-dsh-plugin/awesome-dsh-plugin](https://github.com/awesome-dsh-plugin/awesome-dsh-plugin) | `data/plugins/stone-brick__dsh-report-ledger.yml` | [stone-brick__dsh-report-ledger.yml](awesome-dsh-plugin/stone-brick__dsh-report-ledger.yml) |
-| [dsh-plugin.shop](https://www.dsh-plugin.shop/) | 待提交，未开 PR、未填表单 | [losebird/dsh-plugin-market](https://github.com/losebird/dsh-plugin-market) | `registry/curated/dsh-report-ledger.json` | [dsh-report-ledger.json](dsh-plugin-market/dsh-report-ledger.json) |
+| [awesome-dsh-plugin.com](https://awesome-dsh-plugin.com/) | 已提交，OPEN；CI 排队中 | [#24619](https://github.com/awesome-dsh-plugin/awesome-dsh-plugin/pull/24619) | `data/plugins/stone-brick__dsh-report-ledger.yml` | [stone-brick__dsh-report-ledger.yml](awesome-dsh-plugin/stone-brick__dsh-report-ledger.yml) |
+| [dsh-plugin.shop](https://www.dsh-plugin.shop/) | 已提交，OPEN；GitHub 校验待维护者放行 | [#131](https://github.com/losebird/dsh-plugin-market/pull/131) | `registry/curated/dsh-report-ledger.json` | [dsh-report-ledger.json](dsh-plugin-market/dsh-report-ledger.json) |
 
-两处是独立目录，需分别提 PR；没有同步或代提入口。
+两处是独立目录，需分别提 PR；没有同步或代提入口。PR 已创建，不要为同一渠道重复开 PR。
+
+## 投稿记录
+
+- **awesome-dsh-plugin.com**：2026-12-19 提交 [PR #24619](https://github.com/awesome-dsh-plugin/awesome-dsh-plugin/pull/24619)，标题 `Add stone-brick/dsh-report-ledger`。来源分支 `stone-brick:add-stone-brick-dsh-report-ledger`，提交 `1aa84f37`，仅新增一个目标 YAML（6 行）；开 PR 时 GitHub `check` 工作流处于 queued，尚无最终结论。
+- **dsh-plugin.shop**：2026-12-19 提交 [PR #131](https://github.com/losebird/dsh-plugin-market/pull/131)，标题 `curated: add dsh-report-ledger`。来源分支 `stone-brick:curated-add-dsh-report-ledger`，提交 `ca1f7e2c`，仅新增一个目标 JSON（26 行）。在上游分支工作副本运行上游 `node scripts/validate.mjs` 通过：`校验通过: 55 个 curated 条目`。GitHub 上的 `validate` 运行对首次贡献者显示 `action_required`，需维护者放行后才能得到远程绿灯；本地通过不等同于远程已通过。
+
+下一次推进：关注两个 PR 的评论、检查和合并状态，响应维护者意见；合并后再更新本文件并核验站点条目。
 
 ## 对外口径
 

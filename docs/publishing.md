@@ -123,7 +123,7 @@ pnpm 放行构建脚本，也过不了 DSH STORE 的固定源检查。）
 
 ## 社区市场上架
 
-面向 [awesome-dsh-plugin.com](https://awesome-dsh-plugin.com/) 与 [dsh-plugin.shop](https://www.dsh-plugin.shop/) 的对外口径、可直接复制的投稿条目和提交前/合并后检查表见[社区市场上架材料](marketplace/README.md)。**截至 2026-12-18 只完成材料准备，尚未向上游提交。** 两个目录分别向各自的 GitHub 仓库提 PR，投稿条目不进入 npm 包。
+面向 [awesome-dsh-plugin.com](https://awesome-dsh-plugin.com/) 与 [dsh-plugin.shop](https://www.dsh-plugin.shop/) 的对外口径、投稿条目、提交前/合并后检查表和投稿记录见[社区市场上架材料](marketplace/README.md)。**截至 2026-12-19 两个目录的投稿 PR 均已提交并等待上游审核：awesome-dsh-plugin #24619、dsh-plugin.shop #131，尚未上架。** 两个目录分别向各自的 GitHub 仓库提 PR，投稿条目不进入 npm 包。
 
 ## Gitee 镜像
 
