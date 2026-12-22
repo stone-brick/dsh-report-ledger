@@ -9,7 +9,7 @@
 提交的产物与源码是否一致，避免"改了 `src` 忘了 `build`"。
 
 ```sh
-pnpm check          # 完整门禁：类型检查 + 十九套可移植检查（1352 项）+ 工具面四套（287 项）
+pnpm check          # 完整门禁：类型检查 + 十九套可移植检查（1352 项）+ 工具面四套（289 项）
 pnpm build && pnpm pack   # lib/ 随源码提交，pack 前显式重建一次
 npm publish         # ⚠ 本机 registry 若是镜像站，必须显式 --registry=https://registry.npmjs.org
 ```
@@ -24,12 +24,14 @@ npm publish         # ⚠ 本机 registry 若是镜像站，必须显式 --regis
 | `dsh.bundle.patch` 指向该 patch | `./cordis.patch.yml` |
 | `version` 已递增 | npm 不允许覆盖已发布版本 |
 
-发布后**在干净环境里验证**（0.2.1 线的 rc.2 / rc.3 / rc.4 与 `0.2.2-rc.3`、`0.2.2-rc.5` 已在隔离 prefix + 隔离 `DSH_HOME` 实测，见 [开发、构建与验证](dev-build.md#兼容性与依赖契约)；每次发布仍按下面两步再验一次）：
+发布后**在干净环境里验证**。当前版本要求 DSH `>=0.2.3 <0.4.0`，支持范围与最近实测见[兼容性与依赖契约](dev-build.md#兼容性与依赖契约)；文中更早的 rc 实测只属于历史版本。每次发布仍按下面两步再验一次：
 
 ```sh
-dsh plugin --profile demo add dsh-report-ledger   # 空 DSH_HOME 里
-dsh --profile demo --dump-config                  # 应出现 `# == dsh-report-ledger` 这一层
+dsh plugin --profile demo add dsh-report-ledger@<版本>   # 空 DSH_HOME 里；写明确版本，避开解析滞后
+dsh --profile demo --dump-config                         # 应出现 `# == dsh-report-ledger` 这一层
 ```
+
+还要在隔离 web profile 验证路由准入：**未认证**的直连 GET 应由宿主拒绝（不是 200）；用实例打印的带 `?token=` URL 登录后，同一会话请求三个只读端点应返回 200。旧版 0.2.0-0.2.2 会忽略 `auth`，不应再作为当前版本的安装目标。
 
 `dsh plugin add` 会因包声明了 `dsh.bundle` 而**自动**把包名追加进 `dsh.profile.bundles`，用户不需要手改配置。
 

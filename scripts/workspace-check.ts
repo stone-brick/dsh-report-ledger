@@ -32,6 +32,7 @@ export {}
  * Run: node scripts/workspace-check.ts
  */
 
+import { readFileSync } from 'node:fs'
 import { mkdir, mkdtemp, realpath, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -535,6 +536,7 @@ const wiring = (options: WiringOptions = {}) => {
   const contexts = new Map<string, { order?: unknown; text?: unknown; required?: unknown; interpolate?: unknown }>()
   const listeners = new Map<string, (payload: { agent: { id: unknown } }) => unknown>()
   const routes = new Map<string, RouteHandler>()
+  const routeAuth = new Map<string, unknown>()
   const registered: string[] = []
   const disposed: string[] = []
   const warnings: string[] = []
@@ -543,13 +545,15 @@ const wiring = (options: WiringOptions = {}) => {
   const effects: (() => void)[] = []
   const injections: ((scoped: unknown) => void)[] = []
   const webServer = {
-    register(route: { kind: string; path: string; handler: RouteHandler }): () => void {
+    register(route: { kind: string; path: string; handler: RouteHandler; auth?: unknown }): () => void {
       if (route.path === options.failRoute) throw new Error(`fixture: duplicate route ${route.path}`)
       registered.push(route.path)
       routes.set(route.path, route.handler)
+      routeAuth.set(route.path, route.auth)
       return () => {
         disposed.push(route.path)
         routes.delete(route.path)
+        routeAuth.delete(route.path)
       }
     },
   }
@@ -617,7 +621,7 @@ const wiring = (options: WiringOptions = {}) => {
     },
   }
   return {
-    ctx, tools, sections, sectionTexts, sectionOrders, contexts, listeners, routes, registered, disposed, warnings, effects, provided,
+    ctx, tools, sections, sectionTexts, sectionOrders, contexts, listeners, routes, routeAuth, registered, disposed, warnings, effects, provided,
     mount: (): void => { for (const injection of injections) injection(scoped) },
   }
 }
@@ -635,6 +639,16 @@ check('apply publishes the host half as the reportLedger service',
 check('apply registers the three read-only endpoints',
   wired.registered.join() === [REPORT_PATH, TIMELINE_PATH, WORKTREES_PATH].join(), wired.registered.join())
 check('each registered endpoint carries its handler', wired.routes.size === 3, String(wired.routes.size))
+check('every endpoint requires DSH host route admission',
+  [REPORT_PATH, TIMELINE_PATH, WORKTREES_PATH].every((path) => wired.routeAuth.get(path) === 'required'),
+  JSON.stringify(Object.fromEntries(wired.routeAuth)))
+const manifest = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')) as {
+  engines?: { dsh?: unknown }
+  dsh?: { compatibility?: { dsh?: unknown } }
+}
+check('the package range excludes DSH versions that ignore route auth',
+  manifest.engines?.dsh === '>=0.2.3 <0.4.0' && manifest.dsh?.compatibility?.dsh === manifest.engines.dsh,
+  `${String(manifest.engines?.dsh)} / ${String(manifest.dsh?.compatibility?.dsh)}`)
 check('the model tools include the peer surface',
   wired.tools.includes('report_author') && wired.tools.includes('peer_list') && wired.tools.includes('peer_start')
     && wired.tools.includes('peer_wake'),

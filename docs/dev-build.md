@@ -20,7 +20,7 @@ pnpm test         # 十九套确定性检查共 1352 项断言：账本内核与
                   # + 两界面共选（画布 ↔ 汇报列表：悬停来源/打开状态/标签点击/折叠到 More 菜单）16
                   # + 宿主桌面打开（可用性/应用列表/默认·指定·reveal/失败降级/0.3 desktopFiles 优先与 0.2 session 回落）15
                   #（不需要 DSH，不触碰真实账本，不启动服务器；worktree 相关的四套会在临时目录里建真仓库）
-pnpm test:tools   # 工作区工具面 + 宿主接线 + 同伴名册 + 读路径工具面 287 项（84 + 80 + 117 + 6）—— 只能在有官方包层的地方跑，见下
+pnpm test:tools   # 工作区工具面 + 宿主接线 + 同伴名册 + 读路径工具面 289 项（84 + 82 + 117 + 6）—— 只能在有官方包层的地方跑，见下
 pnpm typecheck    # 对部署中的 harness 类型做全量类型检查
 pnpm check        # 以上三者的合并，也就是完整的本地门禁
 ```
@@ -101,7 +101,7 @@ package.json 里声明**的包：本机靠 `node_modules/@deepseek-ai` 的 junct
   dsh --profile <你的-web-profile> --port 3099 --no-open
   ```
   启动会打印一个带 `?token=` 的 URL —— **web profile 用 URL token 鉴权**，带上它就能让自动化浏览器登录这个隔离实例，从而验证真实渲染。用完**先删 junction 再递归删除**临时 home，否则删除会顺着 junction 冲进真实 profile 层。
-  另外：DSH 0.3 里 `/api` 默认要求会话认证，只有这三个端点显式声明 `auth: 'anonymous'` 才能不带 token 到达；中央 webserver 仍先做 `Host` / `Origin` / `Sec-Fetch-Site` 信任围栏，插件守卫再检查 loopback 对端。自查时请从本机直连并发规范的 loopback `Host`，不要把这三个匿名端点暴露在同机反向代理之后（见 [界面守卫](ui.md#守卫与信任假设)）。
+  另外：DSH 0.3 里 `/api` 默认要求会话认证，插件三个只读端点自 0.2.10 起也显式声明 `auth: 'required'`，属于受保护路由；**未认证的直连请求被宿主拒绝，不能再靠免 token 的 curl 自测**。请先用隔离实例启动时打印的带 `?token=` URL 完成登录，再沿用该浏览器会话或同一认证 cookie 请求。中央 webserver 与 Connection 先做来源和凭据检查，插件守卫再检查 loopback 对端与同源；自查从本机直连并使用规范的 loopback `Host`，不把反向代理后的请求当成受支持访问（见 [界面守卫](ui.md#守卫与信任假设)）。
 - 补丁语法：插新行用 `- insert:`；**按 id 修改已有行必须写成顶层 `- id:`**，把已有行放进 `insert` 会新建一条同 id 的行并报 `duplicate loader entry id`。
 
 
@@ -118,6 +118,8 @@ package.json 里声明**的包：本机靠 `node_modules/@deepseek-ai` 的 junct
 
 
 ## 兼容性与依赖契约
+
+> **当前支持范围（0.2.10 起）：DSH `>=0.2.3 <0.4.0`。** 下界是宿主开始执行 `WebRoute.auth` 的版本线；三条只读路由全部要求宿主认证。下面关于 0.2.0-rc.2 至 0.2.2 的记录是当时版本的实测历史，只适用于 ≤0.2.9 的旧发行版，不再构成当前兼容承诺。
 
 - **DSH 0.2.0-rc.2 对齐**：构建产物与该版本的平台模块表逐条比对一致，类型检查、构建与全部确定性断言均通过（套数与数量见上面的命令注释）。0.1.5-rc.3 已不再支持：那个 shell 的图标导出带画板尺寸后缀（如 `IconCopyOutline16`），0.2.0 改成尺寸中立的 `…Regular` / `…Medium` 成对导出，尺寸交给 `size` prop。
 - **DSH 0.2.1 线已实测（rc.2 / rc.3 / rc.4，两半都测）**：每个版本都在隔离 prefix（`npm i @deepseek-ai/dsh@<ver> --prefix <scratch>`）+ 隔离 `DSH_HOME` + 从模板生成的 `headless` 与 `web` 两个 profile 里跑。
@@ -144,7 +146,7 @@ package.json 里声明**的包：本机靠 `node_modules/@deepseek-ai` 的 junct
   - **隔离 web profile**：插件 host 半正常挂载，免 token 的 `/api/report-ledger/timeline?scope=all` 与 `report?id=R-0001` 返回带 `attention` 的账本（2 份汇报、详情 4 跳）。浏览器半本次没有做有效的交互验证：隔离环境没有模型凭据，无法创建可渲染的会话视图；客户端类型面由 typecheck 覆盖。
   - **兼容记录**：`package.json` 的 `dshReleases` 补 `0.2.2-rc.5: compatible`。
 - **DSH 0.3.0-rc.3 已实测（2026-12-17）**：`npm i @deepseek-ai/dsh@0.3.0-rc.3 --prefix <scratch>` 得到官方包层（含类型），junction 到仓库 `node_modules/@deepseek-ai` 后：
-  - **迁移的三处**：① Cordis 4.2.1 的上下文代理对未注入属性的读取直接抛错，`ctx.root` 已不是属性，改用 `ctx[Context.root]`（`claimInstanceSlot`）；② Web 路由默认 `auth: 'required'`（0.3 起），三个只读端点显式传 `auth: 'anonymous'`，否则旧路径一律 401；③ `sessionProjectionCache.cachedSnapshot` / `cachedPredecessorTitle` 被移除，标题零 I/O 路径改走 `ctx.sessionProjections.getProjectionsFromCache(header, ['title'], { acceptLowerFormatVersion: true })`（`workspace-check` 的假服务同步迁移）。`systemPrompt.section`、`tools.register`、`agent/created`、`session/event`、`agents.create/resume`、工作区 `attachSession` 的契约在 0.3.0-rc.3 不变。
+  - **迁移的三处**：① Cordis 4.2.1 的上下文代理对未注入属性的读取直接抛错，`ctx.root` 已不是属性，改用 `ctx[Context.root]`（`claimInstanceSlot`）；② Web 路由默认 `auth: 'required'`（0.3 起），0.2.9 时三个只读端点曾显式传 `auth: 'anonymous'` 以避免旧路径 401（该选择已由 0.2.10 的宿主路由准入取代，见下方记录）；③ `sessionProjectionCache.cachedSnapshot` / `cachedPredecessorTitle` 被移除，标题零 I/O 路径改走 `ctx.sessionProjections.getProjectionsFromCache(header, ['title'], { acceptLowerFormatVersion: true })`（`workspace-check` 的假服务同步迁移）。`systemPrompt.section`、`tools.register`、`agent/created`、`session/event`、`agents.create/resume`、工作区 `attachSession` 的契约在 0.3.0-rc.3 不变。
   - **验证**：`pnpm check` 全绿（`pnpm test` 19 套 1352 项 + `pnpm test:tools` 287 项 + typecheck 对照 0.3.0-rc.3 类型）；`lib/index.js` 重新构建并装入 desktop profile。真实桌面进程里：`list_plugins` 的 `include:report-ledger` 从 `failed`（`cannot get property "root" without inject`）变为 `active`；提示词段出现；`report_list` 可读；三个 HTTP 端点 200；`report_author` 自投递 R-0020 → 摘要送达 → `report_ack` → `report_close` 全程成立；客户端 `conversation.view` 槽位上 `report-ledger` occupant 为 active。
   - **兼容记录**：`package.json` 的 `dshReleases` 补 `0.3.0-rc.3: compatible`。
   - **已知限制**：客户端**没有**在浏览器里实际点开标签页验证（只确认 occupant active），React 19 类型面没有逐项迁移；`dsh.compatibility` 字段本身是死字段，真正的运行时关卡是引擎/peer 依赖（本包没有声明，任意版本可加载）。
@@ -152,6 +154,9 @@ package.json 里声明**的包：本机靠 `node_modules/@deepseek-ai` 的 junct
   - 用 `@deepseek-ai/dsh@0.3.0-rc.4` 包层替换仓库 `node_modules/@deepseek-ai` junction 后，`pnpm check` 全绿（`pnpm test` 19 套 1352 项 + `pnpm test:tools` 287 项 + typecheck 对照 rc.4 类型）。
   - 运行中的 desktop 为 `0.3.0-rc.4`：`include:report-ledger` 仍为 `active`；`report_check` 检查 21 份汇报全部一致；两个只读端点 200；system prompt 仍以 order 2900/2901 激活；客户端 bundle 与已发布 0.2.8 相同（本次仅版本号与兼容声明变更，未重建逻辑）。
   - **兼容记录**：`package.json` 的 `dshReleases` 补 `0.3.0-rc.4: compatible`；版本升为 `0.2.9`。
+- **DSH 0.2.10：接入宿主 HTTP 路由准入（2026-12-22）**：三条只读路由由 `auth: 'anonymous'` 改为 `auth: 'required'`；`package.json` 的 `engines.dsh` 声明 `>=0.2.3 <0.4.0`，`dsh.compatibility.dsh` 同步，`dshReleases` 只保留当前范围内已实测的 `0.3.0-rc.3` / `0.3.0-rc.4`。这样由宿主在进入 handler 前认证并执行来源围栏，同时让忽略 `auth` 的旧宿主在安装/启用时被引擎范围拒绝，不再出现“装了但匿名暴露”的静默降级。下界依据宿主路由准入契约及上游市场迁移指南；本次实机使用 rc.4 官方包层，未另装 0.2.3 稳定版复测。
+  - `pnpm check` 全绿：`pnpm test` 19 套 1352 项 + `pnpm test:tools` 289 项（工作区套件新增“三条路由都声明显式 required”和“manifest 的引擎下界”两项回归），typecheck 对照 0.3.0-rc.4；`pnpm build` 后 `lib/index.js` 的三处注册均为 `auth: "required"`，发布边界 32/32 通过。
+  - 隔离实机：在全新临时 `DSH_HOME` 用 `--from-default-profile web` 建 profile，从本地打出的 `dsh-report-ledger-0.2.10.tgz` 安装成功，`--dump-config` 含 `report-ledger` 行。启动 `127.0.0.1:3199` 的隔离 web 实例后，不带凭据直连 `timeline` / `report` / `worktrees` **全部由宿主返回 401 `unauthorized` 且 `Cache-Control: no-store`**；用启动 URL 的 token 完成 303 登录后携带同一会话 cookie，`timeline?scope=all` 与 `worktrees` 返回 200 及插件的 `{ok:true}` 信封，`report?id=R-0001` 到达 handler 后返回 404 `unknown-report`；带有效 cookie 但 `Origin: http://evil.example` 的跨源请求返回 403 `forbidden`。
 - **宿主半的运行时外部依赖有三条**：`@deepseek-ai/dsh-tools` 与 `@deepseek-ai/dsh-workspace`（都由 profile 提供，**不在 package.json 里声明**），以及 `yaml`（声明在 `dependencies` 里，由包管理器安装；front matter 的 YAML 编解码用它）。`lib/` 随源码提交，固定 Commit 里就带着可运行的构建产物。
 - **浏览器半 require** `react`、`react/jsx-runtime` 与 `@deepseek-ai/dsh-client-ui-primitives`（面板里的按钮、芯片、悬停、状态点、输入框与正文渲染全部用它，与内置的 Chat / 轨迹视图同一套），其余全部内联。宿主半在 headless profile 里同样可用（没有 web server 时只是少了那三个只读端点）。
 - ⚠️ 于是浏览器半多了一条硬依赖：**shell 的冻结模块表里必须有 `dsh-client-ui-primitives`**。它自带的对话视图就依赖它，所以缺了它意味着那个 shell 本身已经坏了；真缺的话失败模式是「汇报标签页不出现」而不是整个 GUI 崩。

@@ -153,7 +153,7 @@ interface WebServerLike {
     kind: 'exact'
     path: string
     handler: (request: never, response: never) => void | Promise<void>
-    /** DSH 0.3 defaults an omitted rule to `required`; these routes are read-only and were anonymous. */
+    /** Host route admission. Every route here requires a live DSH Peer; `engines.dsh` excludes hosts that ignore this rule. */
     auth?: 'anonymous' | 'required' | 'deny'
   }): () => void
 }
@@ -1794,9 +1794,9 @@ export function mountHost(ctx: Context, config?: Config): HostHalf {
       // did register, in reverse, before letting the fiber report the failure.
       const registered: (() => void)[] = []
       try {
-        registered.push(webServer.register({ kind: 'exact', path: REPORT_PATH, auth: 'anonymous', handler: createReportHandler(deps) as never }))
-        registered.push(webServer.register({ kind: 'exact', path: TIMELINE_PATH, auth: 'anonymous', handler: createTimelineHandler(deps) as never }))
-        registered.push(webServer.register({ kind: 'exact', path: WORKTREES_PATH, auth: 'anonymous', handler: createWorktreesHandler(deps) as never }))
+        registered.push(webServer.register({ kind: 'exact', path: REPORT_PATH, auth: 'required', handler: createReportHandler(deps) as never }))
+        registered.push(webServer.register({ kind: 'exact', path: TIMELINE_PATH, auth: 'required', handler: createTimelineHandler(deps) as never }))
+        registered.push(webServer.register({ kind: 'exact', path: WORKTREES_PATH, auth: 'required', handler: createWorktreesHandler(deps) as never }))
       } catch (error) {
         for (const dispose of registered.reverse()) dispose()
         throw error

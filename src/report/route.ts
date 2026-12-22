@@ -7,7 +7,13 @@
  * deployed third-party plugins already use rather than a generated remote, which
  * would need build-time codegen this package deliberately avoids.
  *
- * The guard is intentionally narrow and copied in spirit from that precedent:
+ * Host admission is the first gate. The host half registers every route with
+ * `auth: 'required'`, and `engines.dsh` excludes hosts that ignore that rule.
+ * DSH authenticates the caller's host Peer and checks its source fences before
+ * this module's handler is entered; an unauthenticated or cross-site caller
+ * never reaches the data source.
+ *
+ * The handler guard is intentionally narrow defense in depth:
  *
  *  - the TCP peer must be loopback, so nothing off-machine can reach it even if
  *    the server is later bound to all interfaces;
@@ -18,12 +24,11 @@
  *  - browser same-origin markers must agree, so a cross-site page cannot read
  *    the response.
  *
- * All three routes are GET-only and read-only. There is no write surface, no token,
- * and nothing here mutates the ledger — every mutation stays behind the model
- * tools, which are the only path that records a hop. A deployment that reaches
- * the GUI through a reverse proxy would need the shared-token variant of this
- * guard; serving direct loopback only is the safe default, and the failure mode
- * is a refused read rather than an exposed one.
+ * All three routes are GET-only and read-only. Nothing here mutates the ledger:
+ * every mutation stays behind the model tools, which are the only path that
+ * records a hop. This surface supports direct loopback access from the DSH web
+ * profile, not a reverse proxy; the failure mode is a refused read rather than
+ * an exposed one.
  *
  * @module dsh-report-ledger/report/route
  */

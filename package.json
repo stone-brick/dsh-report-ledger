@@ -1,6 +1,6 @@
 {
   "name": "dsh-report-ledger",
-  "version": "0.2.9",
+  "version": "0.2.10",
   "description": "Report-and-ledger plugin for DSH: front-matter 汇报 as the first-class agent-to-agent interaction primitive, with upward/downward delivery, co-authorship, CC, and a complete transfer-path audit trail; plus a conversation timeline tab.",
   "type": "module",
   "main": "lib/index.js",
@@ -22,7 +22,8 @@
   ],
   "license": "MIT",
   "engines": {
-    "node": ">=20.0.0"
+    "node": ">=20.0.0",
+    "dsh": ">=0.2.3 <0.4.0"
   },
   "repository": {
     "type": "git",
@@ -55,14 +56,8 @@
       "platform": "web"
     },
     "compatibility": {
-      "dsh": ">=0.2.0-rc.2 <0.4.0",
+      "dsh": ">=0.2.3 <0.4.0",
       "dshReleases": {
-        "0.2.0-rc.2": "compatible",
-        "0.2.1-rc.2": "compatible",
-        "0.2.1-rc.3": "compatible",
-        "0.2.1-rc.4": "compatible",
-        "0.2.2-rc.3": "compatible",
-        "0.2.2-rc.5": "compatible",
         "0.3.0-rc.3": "compatible",
         "0.3.0-rc.4": "compatible"
       }

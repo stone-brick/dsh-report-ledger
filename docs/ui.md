@@ -102,9 +102,13 @@
 
 ## 守卫与信任假设
 
-三个端点都是 GET、只读、无写入面（所有变更仍只走模型工具，那是唯一会记录跳的路径）。守卫照实复刻部署中第三方插件的做法：**TCP 对端必须是 loopback** + **`Host` 必须解析为自身且是 loopback 主机名** + **浏览器同源标记一致**。第二项挡掉 DNS rebinding 拼法（`localhost.attacker.tld`）与非规范权威（默认端口 `127.0.0.1:80` 解析后会消失，故不相等）。
+三个端点都是 GET、只读、无写入面（所有变更仍只走模型工具，那是唯一会记录跳的路径）。
 
-⚠️ **信任假设要说清楚**：DSH 0.3 默认要求会话认证，这三个路由显式声明 `auth: 'anonymous'`，因此**不要求会话 cookie**（0.2 时代已注册的 exact 路由原本就先于鉴权匹配，效果相同）。0.3 的中央 webserver 仍会先做 `Host` / `Origin` / `Sec-Fetch-Site` 请求信任围栏，插件守卫再做一层对端与同源检查；两层都过才返回数据。信任边界仍是"本机进程"，与账本文件本身可被本机读取是同一信任级。只服务直接 loopback 是安全的默认；**不要把这三个匿名端点挂在同机反向代理后**：若代理把 `Host` 改写成 loopback、TCP 对端又是 loopback，那么没有 `Origin` 的顶层 GET 可能通过，这就不再是"读被拒绝"而是"读被泄露"。失败时只回 `{ok:false,code:"internal-error"}`，路径与异常原文只写进部署日志。
+**第一层是 DSH 宿主的路由准入。** 自 0.2.10 起，三条路由在 `ctx.webServer.register` 中都显式声明 `auth: 'required'`，包清单的 `engines.dsh` 同时声明 `>=0.2.3 <0.4.0`。DSH 0.2.3 起的 WebServer 执行 `WebRoute.auth`，由 Connection 先验明会话凭据并检查请求来源；未认证的请求在进入 handler 之前就被宿主拒绝，不会再返回账本数据。范围下界同时排除了会忽略 `auth` 的 0.2.2 及更早宿主，避免安装后在不知情的情况下退回匿名访问。浏览器半的 `fetch` 使用 `credentials: 'same-origin'`，沿用用户已登录 DSH Web 的会话，不要求用户另配 token。
+
+**第二层是插件自己的防御性守卫。** 即使请求已到 handler，仍要求：**TCP 对端必须是 loopback** + **`Host` 必须解析为自身且是 loopback 主机名** + **浏览器同源标记一致**。第二项挡掉 DNS rebinding 拼法（`localhost.attacker.tld`）与非规范权威（默认端口 `127.0.0.1:80` 解析后会消失，故不相等）。
+
+这个接口只承诺直接 loopback 的 DSH Web profile，不把同机反向代理列为受支持路径；若代理改写了 `Host` 等请求事实，插件守卫会拒绝，不会回退成匿名读取。失败时只回 `{ok:false,code:"internal-error"}`，路径与异常原文只写进部署日志。
 
 
 ---
