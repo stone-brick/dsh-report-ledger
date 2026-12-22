@@ -1,22 +1,67 @@
 # dsh-report-ledger
 
-一个 DSH 插件：把「**汇报**」做成代理之间的一等交互原语，并为长期协作留下可追溯的账本。
+**面向 DSH 的多代理长期协作账本。**
 
-DSH 原本的代理间通信是**相邻 Agent 的 steer 投递**：只能投给直接子代理或直接父代理，没有持久 mailbox（父代理不在线时消息被拒绝），也没有抄送、回执、线程与传递路径记录。本插件补上的是这一块地基，而且**不改会话格式**：账本是 `$DSH_HOME/report-ledger/` 下的纯文本文件，模型只读 front matter 缩略，正文按需打开。
+减少交接遗漏、状态误判与上下文断裂，让任务跨会话、跨代理、跨上下文之后仍可接续、可核验。
 
-## 安装
+短期任务可以依赖当前对话维持协作状态。任务一旦持续数天、拆给多个代理、经历会话重启和上下文压缩，风险便不再是某一步做错，而是协作事实在多轮交接后逐步失真：
+
+- 已发出的交付，是否因为收件代理暂时离线而无人接续？
+- 消息已经送达，是否被误认为对方已经阅读、确认接手或完成工作？
+- 完整报告被压缩出上下文后，原始结论、证据和修订历史还能否找回？
+- 结案之后又有新进展，状态是否仍停留在“已完成”？
+- 参与协作的代理退出或更换后，未结事项和待送达义务由谁继续承担？
+
+**dsh-report-ledger** 为 DSH 增加一层持久化的代理间汇报机制。它将任务交代、结果回传、协作修订与结案写入本机账本：摘要进入模型上下文，完整正文按需读取；每次操作追加到传递路径。协作状态因此不再只依赖某个会话当时的上下文，而可以从记录中恢复、核对和交接。
+
+## 它如何减少长期协作中的差错
+
+| 长期协作中的典型风险 | 插件提供的处理方式 |
+|---|---|
+| **交付中断**：收件代理暂时离线或会话重启，已发出的交接无法继续 | 汇报先持久化到本机账本；收件方恢复会话后自动补投，未完成的交付继续保持待投递状态；状态由账本重新推导，不依赖进程内临时消息 |
+| **状态误判**：把“消息已发出”当成“对方已接手”，把“确认收到”当成“任务完成” | 已送达、已读、已回执、已结案分别记录；回执表示确认收到，结案表示事项结束，二者不能互相替代 |
+| **上下文断裂**：上下文压缩、会话休眠或改用新会话后，长报告与先前结论难以找回 | 完整汇报和传递路径保存在本机磁盘；模型上下文只保留有界的摘要，需要细节时按需读取原文 |
+| **修订失真**：结论被补充或修正后，无法确认谁改过、改了什么 | 共写以独立章节追加并计入共同作者；修正记录改前改后的字段值，或追加修订段并记入传递路径，不静默改写协作历史 |
+| **结案遗漏**：事项过早关闭，后续工作已经开始却无人发现 | 结案是明确的状态而不是锁；结案后出现贡献、主送、抄送、转呈或修正时，自动重开并留下记录 |
+| **交接脱节**：代理退出、任务换人或新会话接手时，未结工作和待送达投递失去归属 | 会话退役时可把未结汇报、待送达投递与账本资产整体移交给继任者，不依赖原会话继续存在 |
+| **故障不可见**：账本摘要与历史不一致，或投递反复失败却无人察觉 | 只读诊断 `report_check` 核对摘要与传递路径；投递诊断区分未驻留、已到达但未取用、已进入会话历史、记录到达但历史缺失等情况，并列出持续失败的投递 |
+
+这些机制不能替代代理本身的判断，也不能保证协作过程绝不出现错误。它们解决的是另一类问题：**当任务足够长、参与方足够多时，不让遗漏、误判和记忆断层在无人察觉的情况下累积。**
+
+## 一个持续数天的协作场景
+
+父代理将一项代码调查拆给多个子代理。期间一个子代理暂时离线，父代理的上下文经过压缩，另一个子代理完成工作后退出，由新会话接手后续事项。
+
+- 离线子代理的交付先保留在账本中，恢复会话后补投。
+- 父代理上下文压缩后，仍可通过摘要定位汇报，并按需展开原始正文与证据。
+- 退出子代理名下的未结汇报和待送达投递移交继任者。
+- 后续发现某条结论需要修正，修正内容和修订者写入传递路径。
+- 所有事项处理完毕后由有权限的代理结案，完整过程仍可复查。
+
+## 安装与入口
+
+运行要求：**DSH ≥ 0.2.3 且 < 0.4.0，Node.js ≥ 20**。
 
 ```sh
 dsh plugin --profile web add dsh-report-ledger
 ```
 
-这条命令把包装进该 profile 的 `node_modules`；因为包声明了 `dsh.bundle.patch`，`dsh plugin` 会**自动**把它追加进 profile 的 `dsh.profile.bundles`，不需要手改任何配置文件。装完**重启 profile**（`dsh web`）生效。不启动也能验证：
+安装后重启 profile。随后可在界面中查看账本：
+
+- **「汇报」标签页**：会话头部的时间线视图，可查看当前会话树或全部汇报的状态、正文与传递路径。
+- **汇报画布**：右侧栏的拓扑视图，以卡片和连线展示代理之间的汇报关系。
+
+写操作统一通过模型工具完成，界面只提供只读视图。其他安装方式、卸载与详细边界见下文。
+
+## 安装细节与运行要求
+
+上面的命令将包安装到该 profile 的 `node_modules`。因为包声明了 `dsh.bundle.patch`，`dsh plugin` 会**自动**把它追加进 profile 的 `dsh.profile.bundles`，不需要手工修改配置文件。安装完成后**重启 profile**（`dsh web`）生效。无需启动也可以检查组合配置：
 
 ```sh
 dsh --profile web --dump-config     # 配置树里应出现 report-ledger 这一行
 ```
 
-卸载走同一条通道，依赖与该配置层一起移除：
+卸载使用同一通道，依赖与该配置层一起移除：
 
 ```sh
 dsh plugin --profile web remove dsh-report-ledger
@@ -43,17 +88,19 @@ dsh plugin --profile web add git+https://gitee.com/stone_zhan/dsh-report-ledger.
 
 GitHub 每次推送后由 `.github/workflows/mirror-to-gitee.yml` 自动镜像所有分支与 tags。
 
-注意：**npm 安装走的是 npm 镜像站而不是 GitHub**，所以 `npm publish` 之后上面那条一行命令才是国内用户最省事的路；Gitee 镜像解决的是「拿不到 GitHub」时的源码与产物可达性。
+注意：**npm 安装走的是 npm 镜像站而不是 GitHub**，所以 `npm publish` 之后上面那条一行命令才是国内用户最便捷的方式；Gitee 镜像解决的是「拿不到 GitHub」时的源码与产物可达性。
 
 ### English quick start
+
+**dsh-report-ledger** is a persistent collaboration ledger for long-running work across DSH agents. It reduces dropped hand-offs, mistaken status assumptions, and context loss: the front matter digest enters the model's context, the complete report body stays on disk and is read on demand, and every operation is appended to an auditable transfer path. Delivery, reading, acknowledgement, co-authorship, amendment, closure, and handoff remain distinguishable after sessions restart, contexts compact, or agents leave.
+
+The ledger lives in `$DSH_HOME/report-ledger/` and nothing leaves the machine. The host half works in any profile; the web profile additionally provides a **Reports** tab and a topological report canvas in the right sidebar. Requires DSH ≥ 0.2.3 and < 0.4.0 (0.3.0-rc.3 and 0.3.0-rc.4 tested); earlier releases are rejected because they ignore route authentication, which would leave the read endpoints without host admission.
 
 ```sh
 dsh plugin --profile web add dsh-report-ledger   # install + register the bundle layer
 dsh --profile web --dump-config                  # verify: a `report-ledger` row appears
 dsh web                                          # restart the profile to load it
 ```
-
-Reports are first-class agent-to-agent messages with a persisted ledger: front matter is the digest that enters the model's context, the body stays on disk and is opened on demand, and every hop is appended to an auditable transfer path. The ledger lives in `$DSH_HOME/report-ledger/` and nothing leaves the machine. The host half works in any profile; the web profile additionally gets a **Reports** tab and a topological canvas in the right sidebar. Requires DSH ≥ 0.2.3 and < 0.4.0 (0.3.0-rc.3 and 0.3.0-rc.4 tested); earlier releases are rejected because they ignore route authentication, which would leave the read endpoints without host admission.
 
 ## 五分钟上手
 
