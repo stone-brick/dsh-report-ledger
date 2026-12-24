@@ -1,13 +1,13 @@
 # 社区市场上架材料
 
-本目录是 `dsh-report-ledger` 投稿到两个社区目录的定稿元数据、投稿条目与维护记录。**状态截至 2026-12-22：awesome-dsh-plugin 已收录，但 0.2.9 被维护者补了“HTTP 路由未接入宿主准入”披露；修复版 0.2.10 已发布，移除披露的更新 PR #25436 等待复核。dsh-plugin.shop 的 #131 仍为 OPEN，已更新到 0.2.10，等待维护者放行工作流与审核。** 本目录不随 npm 包发布（`package.json` 的 `files` 白名单不含 `docs/`）。
+本目录是 `dsh-report-ledger` 投稿到两个社区目录的定稿元数据、投稿条目与维护记录。**状态截至 2026-12-24：awesome-dsh-plugin 已收录，路由准入披露已由维护者复核并移除；聚焦长期协作可靠性的商城文案更新 PR #26095 等待复核。dsh-plugin.shop 的 #131 仍为 OPEN，已更新到 0.2.10 且文案已刷新，等待维护者放行工作流与审核。** 本目录不随 npm 包发布（`package.json` 的 `files` 白名单不含 `docs/`）。
 
 ## 当前状态
 
 | 渠道 | 状态 | 上游 PR | 上游目标路径 | 仓库内定稿 |
 |---|---|---|---|---|
-| [awesome-dsh-plugin.com](https://awesome-dsh-plugin.com/) | 已收录；移除披露的更新待复核 | 首次 [#24619](https://github.com/awesome-dsh-plugin/awesome-dsh-plugin/pull/24619)（已合并）；更新 [#25436](https://github.com/awesome-dsh-plugin/awesome-dsh-plugin/pull/25436)（OPEN） | `data/plugins/stone-brick__dsh-report-ledger.yml` | [stone-brick__dsh-report-ledger.yml](awesome-dsh-plugin/stone-brick__dsh-report-ledger.yml) |
-| [dsh-plugin.shop](https://www.dsh-plugin.shop/) | OPEN；远程校验待维护者放行 | [#131](https://github.com/losebird/dsh-plugin-market/pull/131) | `registry/curated/dsh-report-ledger.json` | [dsh-report-ledger.json](dsh-plugin-market/dsh-report-ledger.json) |
+| [awesome-dsh-plugin.com](https://awesome-dsh-plugin.com/) | 已收录；披露已移除；长期协作文案待复核 | 首次 [#24619](https://github.com/awesome-dsh-plugin/awesome-dsh-plugin/pull/24619)（已合并）；移除披露 [#25436](https://github.com/awesome-dsh-plugin/awesome-dsh-plugin/pull/25436)（已合并）；刷新文案 [#26095](https://github.com/awesome-dsh-plugin/awesome-dsh-plugin/pull/26095)（OPEN） | `data/plugins/stone-brick__dsh-report-ledger.yml` | [stone-brick__dsh-report-ledger.yml](awesome-dsh-plugin/stone-brick__dsh-report-ledger.yml) |
+| [dsh-plugin.shop](https://www.dsh-plugin.shop/) | OPEN；已更新 0.2.10 与长期协作文案；远程校验待维护者放行 | [#131](https://github.com/losebird/dsh-plugin-market/pull/131) | `registry/curated/dsh-report-ledger.json` | [dsh-report-ledger.json](dsh-plugin-market/dsh-report-ledger.json) |
 
 两处是独立目录，分别向各自的 GitHub 仓库提 PR；没有同步或代提入口。已有 PR 时更新自己的条目或分支，不为同一渠道重复开新 PR。
 
@@ -16,10 +16,13 @@
 - **2026-12-19 — awesome-dsh-plugin 首次收录**：[PR #24619](https://github.com/awesome-dsh-plugin/awesome-dsh-plugin/pull/24619) 合并（`1aa84f37`，仅新增目标 YAML）。随后维护者在 `fdeeed4fca` 给英文、中文描述追加披露：`registers HTTP routes without DSH route admission` / `注册了未接入 DSH 路由准入的 HTTP 路由`。原因是 0.2.9 的三条只读 HTTP 路由声明 `auth: 'anonymous'`，且没有声明 `engines.dsh >= 0.2.3`。
 - **2026-12-19 — dsh-plugin.shop 提交**：[PR #131](https://github.com/losebird/dsh-plugin-market/pull/131) 从 `ca1f7e2c` 提交，仅新增目标 JSON。远程 `validate` 运行对首次贡献者显示 `action_required`，需维护者放行；本地当时运行上游 `validate.mjs` 为 55 条 curated 条目且通过。
 - **2026-12-22 — 发布修复版 0.2.10**：主分支 `1ebe6b5`、标签 `v0.2.10`。npm `latest` 为该版本，GitHub Release 附件 `dsh-report-ledger-0.2.10.tgz` 可用；可信发布、主分支 CI 与 Gitee 镜像均成功。
-- **2026-12-22 — 向 awesome-dsh-plugin 提更新**：[PR #25436](https://github.com/awesome-dsh-plugin/awesome-dsh-plugin/pull/25436)，来源 `stone-brick:fix/stone-brick-dsh-report-ledger-route-admission`，提交 `1cd371e1`。只修改自己的条目：从英、中文描述各删掉披露句，回到原先的纯功能描述；未改其他条目或 README。开 PR 时 GitHub `check` 为 queued，尚无最终结论。
-- **2026-12-22 — 更新 dsh-plugin.shop PR**：向 #131 的既有分支追加 `9e4547c`（由 `ca1f7e2c` 续上），将 JSON 的 `version` 更新为 `0.2.10`，同步长描述里的认证与 DSH 支持范围；PR 说明也更新为 0.2.10 的发布与准入实测。远程结果仍以维护者放行后的 CI 为准。
+- **2026-12-22 — 向 awesome-dsh-plugin 提更新**：[PR #25436](https://github.com/awesome-dsh-plugin/awesome-dsh-plugin/pull/25436)，来源 `stone-brick:fix/stone-brick-dsh-report-ledger-route-admission`，提交 `1cd371e1`。只修改自己的条目：从英、中文描述各删掉披露句，回到原先的纯功能描述；未改其他条目或 README。
+- **2026-12-22 — 更新 dsh-plugin.shop PR**：向 #131 的既有分支追加 `9e4547c`（由 `ca1f7e2c` 续上），将 JSON 的 `version` 更新为 `0.2.10`，同步长描述里的认证与 DSH 支持范围；PR 说明也更新为 0.2.10 的发布与准入实测。
+- **2026-12-22（UTC）— 路由准入披露移除已合并**：[PR #25436](https://github.com/awesome-dsh-plugin/awesome-dsh-plugin/pull/25436) 已合并（`16:42:45Z`）；维护者 `fkysly` 在合并后复核确认插件已显式 `auth: 'required'` 且 `engines.dsh` 已限制 `>=0.2.3`，同意移除披露备注。上游目标条目已回读确认不含披露句。
+- **2026-12-22 — README 对外定位更新**：插件主分支提交 `d018400` 重写 README 首屏，将叙事从“交互原语与功能列表”改为“多代理长期协作账本”，聚焦减少交接遗漏、状态误判与上下文断裂；架构、工具、配置与限制等深层内容保持不变。
+- **2026-12-24 — 刷新商城文案**：仓库内定稿提交 `37fdd391`，仅更新 awesome YAML 的英、中文 `description` 与店铺 JSON 的 `description`、`longDescription`；仍指向已发布的 `0.2.10`，未改版本、安装源、分类、标签或作者。店铺既有 PR #131 追加提交 `0c2ba15`（第三个提交），并在 PR 说明中补充新文案与验证信息。awesome 新开 [PR #26095](https://github.com/awesome-dsh-plugin/awesome-dsh-plugin/pull/26095)，来源 `stone-brick:update/stone-brick-dsh-report-ledger-copy`，提交 `3600fb2f`，只替换自己条目的两行描述；开 PR 时 `check` 为 in progress，尚无最终结论。店铺远程 `validate` 对首次贡献者仍为 `action_required`，本地上游校验通过 55 个 curated 条目。
 
-下一次推进：关注 #25436 与 #131 的评论、检查和合并；awesome 更新合并后确认披露句已消失；店铺合并后核验站点条目。不要为同一插件重复开新 PR。
+下一次推进：关注 [#26095](https://github.com/awesome-dsh-plugin/awesome-dsh-plugin/pull/26095) 的检查、维护者复核与合并，以及 [#131](https://github.com/losebird/dsh-plugin-market/pull/131) 的维护者放行与合并；合并后在对应站点确认新文案生效。不要为同一插件重复开新 PR。
 
 ## 对外口径
 
@@ -29,13 +32,15 @@
 - **许可证**：MIT
 - **分类**：awesome 用 `workflow`；dsh-plugin.shop 用 `agent`（该市场的“Agent 与工作流”）
 - **标签**：`multi-agent`、`collaboration`、`audit-trail`、`report-ledger`、`timeline`、`local-first`
-- **英文一句话**：Persists agent-to-agent reports in a local, auditable ledger, with durable delivery, acknowledgements, co-authorship, amendments, handoffs, and a session timeline tab.
-- **中文一句话**：把代理之间的汇报持久化为本地可审计账本，支持持久投递、回执、共写、修正、结案、交接与会话时间线。
-- **详情长文案**：以 [dsh-plugin.shop 条目](dsh-plugin-market/dsh-report-ledger.json) 的 `longDescription` 为准，只描述现有功能、认证方式与已知边界。
+- **英文一句话**：An auditable local ledger that keeps long-running work across DSH agents recoverable: durable hand-offs, explicit acknowledgements and closure, co-authorship with tracked amendments, session handover, and a report timeline.
+- **中文一句话**：面向 DSH 多代理长期协作的可追溯本地账本：持久化交接、明确的回执与结案、共写与可追踪修订、会话交接和汇报时间线，让跨会话工作可接续、可核验。
+- **详情长文案**：以 [dsh-plugin.shop 条目](dsh-plugin-market/dsh-report-ledger.json) 的 `longDescription` 为准，围绕“长期协作的可靠性账本”“它如何减少差错”“界面与工作区”“数据与边界”“安装与要求”组织，只描述现有机制、认证方式与已知边界。
 
-文案依据仓库 README 与 `package.json`；不要加入“最强”“唯一”“零风险”等无法由代码核实的表述，也不要宣称做过独立安全审计。
+文案依据仓库 README 与 `package.json`；主线是**减少长期多代理协作中的交接遗漏、状态误判与上下文断裂**。不要加入“最强”“唯一”“零风险”“保证不出错”等无法由代码核实的表述，也不要宣称做过独立安全审计；明确写出的边界（不能替代代理判断、投递为 at-least-once、单进程写入假设等）不得在营销改写时删除。
 
-## 当前项目状态（2026-12-22）
+## 当前项目状态（2026-12-24）
+
+- GitHub 默认分支 README 已采用长期协作可靠性定位（`d018400`）；商城短描述与详情文案据此同步，不引入未发布的功能或安全承诺。
 
 - GitHub 仓库公开、非 fork、未归档；创建于 2026-09-24，早已超过 awesome 的“满 1 天”门槛；保留 `dsh-plugin` topic。
 - [package.json](../../package.json) 为 `0.2.10`，同时声明 `dsh.bundle.patch`（`./cordis.patch.yml`）与 `dsh.client`（`web`）；`lib/index.js`、`lib/client.js` 等预构建产物已提交进 Git。dsh-plugin.shop 的一键安装判据以 `dsh.bundle.patch` 为准，本包满足。
@@ -87,3 +92,10 @@
 - 发布流程：标签 `v0.2.10` 触发的可信发布成功；npm `latest`、tarball 下载和 GitHub Release 附件均已回读核验；主分支 CI 与 Gitee 镜像成功。
 - 隔离实机（DSH 0.3.0-rc.4，全新临时 `DSH_HOME`，从本地打出的 0.2.10 tarball 安装）：未认证直连 `timeline` / `report` / `worktrees` 全部返回宿主 `401 unauthorized` 且 `Cache-Control: no-store`；用启动 URL 的 token 登录后，带同一会话 cookie 的 `timeline?scope=all` 与 `worktrees` 返回 `200` 及插件 `{ok:true}` 信封，`report?id=R-0001` 到达 handler 后返回既定 `404 unknown-report`；有效 cookie 加 `Origin: http://evil.example` 返回 `403 forbidden`。下界依据宿主路由准入契约及上游指南；本机没有另装 0.2.3 稳定版复测，`dshReleases` 只列已实测的 0.3.0-rc.3 / rc.4。
 - 更早 2026-12-18 的材料准备验证（30 条断言、当时 1639 项、0.2.9 隔离安装）保留在 git 历史；当前数字以上述 0.2.10 验证为准。
+
+## 商城文案更新验证（2026-12-24）
+
+- 定稿 YAML 由 `yaml` 解析：仅 `description.en`（单行、以句点结束、含冒号空格故使用单引号）与 `description.zh`（以句号结束）变化；键集合、分类与 URL 未变。
+- 店铺 JSON 通过 12 项材料断言：合法无 BOM UTF-8，`version` 仍为 `0.2.10`，`id`、`type`、`repo`、`spec`、`tags`、`author` 未变；`description` 与 `longDescription` 已统一为长期协作可靠性主线，保留不能保证零错误、at-least-once 与单进程边界。
+- 店铺 PR 分支（`0c2ba15`）运行上游 `node scripts/validate.mjs` 通过：`校验通过: 55 个 curated 条目`。远程工作流状态仍以 GitHub 为准，首次贡献者的 `action_required` 不是远程绿灯。
+- awesome 更新 PR #26095 只替换本插件条目的两行描述；开 PR 时检查仍在进行，等待上游复核。仓库自身仅改文档，不改变 `0.2.10` 已发布产物。
