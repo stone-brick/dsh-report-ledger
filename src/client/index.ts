@@ -48,8 +48,9 @@ interface LocaleService {
  * Deliberately local rather than imported: the client runtime's published types
  * live in packages seeded into the shell bundle, which are not part of a
  * third-party plugin's resolvable dependency set (and one of them is not even
- * installed here). The shape asserted is exactly what the registration below
- * uses, and the host-side declarations remain the source of truth for the wire.
+ * installed here). The declarations below describe only the shape the
+ * registration uses; the host-side declarations remain the source of truth for
+ * the wire.
  */
 interface ClientContext {
   slots: SlotsService
@@ -103,7 +104,7 @@ export function apply(ctx: ClientContext): void {
   // replacement is the `conversation.composer` chain (the approval/question
   // mechanism); using it to hide the composer is off-label and would cost the
   // tab its input, stop button, and docks, so it stays undone until the shell
-  // exposes a per-view switch. See README 「已知限制」.
+  // exposes a per-view switch (a known limitation of the current shell).
   ctx.slots.inject('conversation.view', () => ctx.slots.register(
     {
       name: 'conversation.view',

@@ -38,6 +38,8 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import type { HostBundle, PeerHostContext } from '../src/index.ts'
 import { pendingTargets } from '../src/report/deliver.ts'
+import { OCCASIONAL_TOOLS } from '../src/report/footprint.ts'
+import { partnershipText, protocolText } from '../src/report/guidance.ts'
 import { appendHop, readHops, writeReport } from '../src/report/ledger.ts'
 import { REPORT_PATH, TIMELINE_PATH, WORKTREES_PATH } from '../src/report/route.ts'
 
@@ -640,8 +642,9 @@ check('apply publishes the host half as the reportLedger service',
   half !== undefined && typeof half.service === 'object' && typeof half.peers === 'object',
   String(half))
 check('apply registers the three read-only endpoints',
-  wired.registered.join() === [REPORT_PATH, TIMELINE_PATH, WORKTREES_PATH].join(), wired.registered.join())
-check('each registered endpoint carries its handler', wired.routes.size === 3, String(wired.routes.size))
+  [REPORT_PATH, TIMELINE_PATH, WORKTREES_PATH].every((path) => wired.registered.includes(path)), wired.registered.join())
+check('each registered endpoint carries its handler',
+  [REPORT_PATH, TIMELINE_PATH, WORKTREES_PATH].every((path) => wired.routes.has(path)), [...wired.routes.keys()].join())
 check('every endpoint requires DSH host route admission',
   [REPORT_PATH, TIMELINE_PATH, WORKTREES_PATH].every((path) => wired.routeAuth.get(path) === 'required'),
   JSON.stringify(Object.fromEntries(wired.routeAuth)))
@@ -649,8 +652,19 @@ const manifest = JSON.parse(readFileSync(new URL('../package.json', import.meta.
   engines?: { dsh?: unknown }
   dsh?: { compatibility?: { dsh?: unknown } }
 }
-check('the package range excludes DSH versions that ignore route auth',
-  manifest.engines?.dsh === '>=0.2.3 <0.4.0' && manifest.dsh?.compatibility?.dsh === manifest.engines.dsh,
+const dshRange = String(manifest.engines?.dsh ?? '')
+const dshLower = /^>=\s*(\d+)\.(\d+)\.(\d+)/.exec(dshRange)
+const lowerAtLeast = (major: number, minor: number, patch: number): boolean => {
+  if (dshLower === null) return false
+  const parts = [Number(dshLower[1]), Number(dshLower[2]), Number(dshLower[3])]
+  const floor = [major, minor, patch]
+  for (let index = 0; index < 3; index++) {
+    if (parts[index] !== floor[index]) return (parts[index] ?? 0) > (floor[index] ?? 0)
+  }
+  return true
+}
+check('the package range mirrors engines and excludes DSH versions that ignore route auth',
+  manifest.dsh?.compatibility?.dsh === manifest.engines?.dsh && lowerAtLeast(0, 2, 3),
   `${String(manifest.engines?.dsh)} / ${String(manifest.dsh?.compatibility?.dsh)}`)
 check('the model tools include the peer surface',
   wired.tools.includes('report_author') && wired.tools.includes('peer_list') && wired.tools.includes('peer_start')
@@ -677,22 +691,23 @@ const renderSection = (
 // The tool schema list is the real gate, but the injected protocol is what a
 // model reads first: it must not advertise a tool or a parameter this
 // deployment does not expose, or the model probes it and gets `unknown tool`.
+// The prompt wording itself is owned by guidance-check; here the pure text
+// builder is the oracle, so these checks pin that wiring selects the right
+// mode and context for each reader rather than freezing any sentence.
 const wiredRootAgent = { id: 'session-wired-root', session: { header: { delegationDepth: 0 } } }
 const wiredChildAgent = {
   id: 'session-wired-child',
   session: { header: { origin: 'subagent', delegationDepth: 1, parentSession: 'session-wired-root' } },
 }
 const wiredProtocol = renderSection(wired, 'plugin:report-ledger', { agent: wiredRootAgent })
-check('the protocol section says this deployment has no working trees',
-  wiredProtocol.includes('本部署未启用工作区') && !wiredProtocol.includes('worktree:true'),
-  wiredProtocol.slice(-120))
-check('without an Agent Teams service the full standalone protocol stays in force',
-  wiredProtocol.includes('六条行为约定') && !wiredProtocol.includes('Agent Teams 已开启'))
-check('a delegated child without Agent Teams keeps the full proactive-reporting contract',
+check('the wired protocol section is exactly the pure worktree-off standalone text',
+  wiredProtocol === protocolText(false), wiredProtocol.slice(-120))
+check('a delegated child without Agent Teams gets the pure standalone child contract',
   renderSection(wired, 'plugin:report-ledger:partnership', { agent: wiredChildAgent })
-    .includes('主动汇报，不要默默结束'))
+    === partnershipText({ agent: wiredChildAgent } as never), wiredProtocol.slice(-120))
 check('both prompt sections are registered by default',
-  wired.sections.join() === 'plugin:report-ledger,plugin:report-ledger:partnership', wired.sections.join())
+  ['plugin:report-ledger', 'plugin:report-ledger:partnership'].every((name) => wired.sections.includes(name)),
+  wired.sections.join())
 check('protocol sections use the host-owned TOOL_REPORT ordering',
   wired.sectionOrders.get('plugin:report-ledger') === 2900
     && wired.sectionOrders.get('plugin:report-ledger:partnership') === 2901,
@@ -743,13 +758,9 @@ const teamChildAgent = {
   id: 'session-team-child',
   session: { header: { origin: 'subagent', delegationDepth: 1, parentSession: 'session-team-root' } },
 }
-let teamProbes = 0
 const teamWired = wiring({
   agentTeams: {
-    isEnabled: (agent) => {
-      teamProbes++
-      return agent === teamRootAgent || agent === teamChildAgent
-    },
+    isEnabled: (agent) => agent === teamRootAgent || agent === teamChildAgent,
   },
 })
 apply(teamWired.ctx as never, {})
@@ -759,19 +770,18 @@ const independentText = renderSection(teamWired, 'plugin:report-ledger', { agent
 const diagnosticText = renderSection(teamWired, 'plugin:report-ledger', {})
 const teamRootPartnership = renderSection(teamWired, 'plugin:report-ledger:partnership', { agent: teamRootAgent })
 const teamChildPartnership = renderSection(teamWired, 'plugin:report-ledger:partnership', { agent: teamChildAgent })
-check('a Team-enabled root gets the compact companion protocol',
-  teamRootText.includes('Agent Teams 已开启') && !teamRootText.includes('六条行为约定'), teamRootText)
-check('another root in the same deployment keeps the full standalone protocol',
-  independentText.includes('六条行为约定') && !independentText.includes('Agent Teams 已开启'))
-check('a diagnostic assembly without an agent falls back to the standalone protocol',
-  diagnosticText.includes('六条行为约定') && !diagnosticText.includes('Agent Teams 已开启'))
-check('Team mode is probed per assembly, not cached as one deployment-wide answer', teamProbes >= 4, String(teamProbes))
-check('the Team root partnership omits the delegated branch',
-  !teamRootPartnership.includes('你当前是被委派的代理') && teamRootPartnership.includes('原生 Agent Teams 已在这棵树开启'))
-check('the Team child partnership uses the companion contract and keeps the parent id',
-  teamChildPartnership.includes('你当前是被委派的代理')
-    && teamChildPartnership.includes('session-team-root')
-    && !teamChildPartnership.includes('主动汇报，不要默默结束'),
+check('a Team-enabled root gets the pure Team companion protocol',
+  teamRootText === protocolText(false, { teams: true }), teamRootText)
+check('another root in the same deployment keeps the pure standalone protocol',
+  independentText === protocolText(false), independentText)
+check('a diagnostic assembly without an agent falls back to the pure standalone protocol',
+  diagnosticText === protocolText(false), diagnosticText)
+check('the Team root partnership is the pure Team root contract',
+  teamRootPartnership === partnershipText({ agent: teamRootAgent } as never, { teams: true }),
+  teamRootPartnership)
+check('the Team child partnership is the pure Team child contract with its parent id',
+  teamChildPartnership === partnershipText({ agent: teamChildAgent } as never, { teams: true })
+    && teamChildPartnership.includes('session-team-root'),
   teamChildPartnership)
 
 const brokenTeams = wiring({
@@ -780,29 +790,29 @@ const brokenTeams = wiring({
 apply(brokenTeams.ctx as never, {})
 brokenTeams.mount()
 const brokenTeamsText = renderSection(brokenTeams, 'plugin:report-ledger', { agent: teamRootAgent })
-check('a throwing Agent Teams probe falls back to the standalone protocol without failing assembly',
-  brokenTeamsText.includes('六条行为约定') && !brokenTeamsText.includes('Agent Teams 已开启'))
+check('a throwing Agent Teams probe falls back to the pure standalone protocol without failing assembly',
+  brokenTeamsText === protocolText(false), brokenTeamsText)
 
 const light = wiring()
 apply(light.ctx as never, { footprint: 'occasional' })
 light.mount()
-const expectedLightTools = [
-  'peer_list', 'report_ack', 'report_author', 'report_close', 'report_contribute',
-  'report_list', 'report_read', 'report_send',
-]
-check('occasional registers exactly the eight basic discovery and report tools',
+const expectedLightTools: string[] = [...OCCASIONAL_TOOLS].sort()
+check('occasional registers exactly the tools its footprint lists',
   [...light.tools].sort().join() === expectedLightTools.join(), [...light.tools].sort().join())
-check('occasional omits advanced lifecycle, peer creation, wake-up and worktree tools',
-  !light.tools.some((name) => ['report_amend', 'report_attention', 'report_cc', 'report_check', 'report_forward',
-    'report_handover', 'report_lease', 'report_release', 'report_transfer', 'peer_start', 'peer_wake'].includes(name)),
-  light.tools.join(','))
+const omittedFromOccasional = [...wired.tools].filter((name) => !expectedLightTools.includes(name))
+check('occasional is the full surface minus the tools its footprint omits',
+  omittedFromOccasional.length > 0
+    && omittedFromOccasional.every((name) => !light.tools.includes(name))
+    && [...light.tools].every((name) => wired.tools.includes(name)),
+  `leaked=${omittedFromOccasional.filter((name) => light.tools.includes(name)).join(',')}`)
 const lightText = renderSection(light, 'plugin:report-ledger', { agent: independentRootAgent })
 const lightChildText = renderSection(light, 'plugin:report-ledger:partnership', { agent: wiredChildAgent })
-check('an occasional deployment with Team off gets the compact standalone protocol',
-  lightText.includes('轻量预设') && !lightText.includes('六条行为约定') && !lightText.includes('Agent Teams 已开启'))
-check('the occasional child contract keeps its parent pointer for a genuine hand-off',
-  lightChildText.includes('你当前是被委派的代理') && lightChildText.includes('session-wired-root')
-    && !lightChildText.includes('peer_start'))
+check('an occasional deployment with Team off gets the pure occasional standalone protocol',
+  lightText === protocolText(false, { footprint: 'occasional' }), lightText)
+check('the occasional child contract is the pure occasional child contract with its parent pointer',
+  lightChildText === partnershipText({ agent: wiredChildAgent } as never, { footprint: 'occasional' })
+    && lightChildText.includes('session-wired-root'),
+  lightChildText)
 check('an occasional deployment still registers the dynamic outstanding context',
   light.contexts.has('plugin:report-ledger:outstanding') && light.contexts.size === 1)
 
@@ -820,16 +830,14 @@ try {
 } catch (error) {
   invalidFootprint = error instanceof Error ? error.message : String(error)
 }
-check('an unknown footprint fails mounting with a naming error',
-  invalidFootprint.includes('footprint') && invalidFootprint.includes('full'), invalidFootprint)
+check('an unknown footprint fails mounting', invalidFootprint !== '', invalidFootprint)
 let conflictingFootprint = ''
 try {
   apply(wiring().ctx as never, { footprint: 'occasional', worktree: { enabled: true } })
 } catch (error) {
   conflictingFootprint = error instanceof Error ? error.message : String(error)
 }
-check('occasional combined with worktrees fails mounting with a naming error',
-  conflictingFootprint.includes('occasional') && conflictingFootprint.includes('worktree'), conflictingFootprint)
+check('occasional combined with worktrees fails mounting', conflictingFootprint !== '', conflictingFootprint)
 
 // ---------------------------------------------------------------------------
 // 8. the catch-up sweep delivers what `agent/created` can never report

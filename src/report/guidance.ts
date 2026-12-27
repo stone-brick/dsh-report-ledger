@@ -36,7 +36,7 @@ export const SECTION_ORDER = 200
 /** Fallback order of the partnership section; adjacent to the protocol so they read as one block. */
 export const PARTNERSHIP_SECTION_ORDER = 201
 
-/** Heading that opens the delegated-agent branch; also the marker tests assert on. */
+/** Heading that opens the delegated-agent branch. */
 export const DELEGATED_HEADING = '## 你当前是被委派的代理'
 
 /**
@@ -89,9 +89,7 @@ const WORKTREE_DISABLED = '本部署未启用工作区：`report_lease` 不存�
  * The behavior conventions, identical in both variants.
  *
  * These are kept out of the decision block on purpose: they are not situations to
- * detect but facts that hold whenever the ledger is used at all. Convention
- * numbers 3, 4 and 6 are cross-referenced by the decision block above, so
- * renumbering them means editing both places.
+ * detect but facts that hold whenever the ledger is used at all.
  */
 const PROTOCOL_RULES = [
   '六条行为约定：',

@@ -6,8 +6,10 @@
  *
  *  1. the report service, which owns the durable ledger under
  *     `$DSH_HOME/report-ledger`;
- *  2. the model-facing tools: fifteen `report_*` rows (sixteen once the
- *     worktree feature is enabled) plus `peer_list` / `peer_start` / `peer_wake`;
+ *  2. the model-facing tools: the `report_*` family (with `report_lease` only
+ *     when the worktree feature is enabled) plus `peer_list` / `peer_start` /
+ *     `peer_wake`. The `occasional` footprint registers only the basic report
+ *     loop and `peer_list`; the full set is the default;
  *  3. the delivery pump — when a session becomes resident again, every hand-off
  *     the ledger is still holding for it is delivered, and one deferred sweep
  *     does the same for sessions that were already resident when this row
@@ -67,11 +69,11 @@ export interface Config {
    * Model-facing tool footprint for this deployment.
    *
    * `full` (default) preserves the complete ledger and peer tool surface.
-   * `occasional` registers only the seven basic report tools and serves a
-   * compact standalone protocol when Agent Teams is off. It is meant for
-   * deployments that rarely use more than one agent and works without enabling
-   * Agent Teams. The on-disk format, delivery and read-only browser views are
-   * the same under both footprints.
+   * `occasional` registers only `OCCASIONAL_TOOLS` — the seven basic `report_*`
+   * tools plus `peer_list` — and serves a compact standalone protocol when Agent
+   * Teams is off. It is meant for deployments that rarely use more than one
+   * agent and works without enabling Agent Teams. The on-disk format, delivery
+   * and read-only browser views are the same under both footprints.
    */
   footprint?: Footprint
   /**
@@ -104,13 +106,11 @@ interface SessionQueryLike {
   /**
    * Fold titles for a set of sessions.
    *
-   * The cost is NOT uniform across ids and the difference is the whole reason the
-   * title path below has the shape it has: a resident session folds in memory,
-   * while a session this process is not holding is resolved by reading its
-   * COMPLETE stored log — tens of thousands of Zstandard frames for a long
-   * session — because the harness's projection cache does not serve this call. On
-   * the largest collaboration on this machine that is 389 ms per session and 5 s
-   * for one tree, measured; through the request path it is 18 s.
+   * The cost is NOT uniform across ids: a resident session folds in memory, while
+   * a session this process is not holding is resolved by reading its COMPLETE
+   * stored log, because the harness's projection cache does not serve this call.
+   * Callers bound this fallback by count and pass a signal; measurements are in
+   * docs/design.md.
    * @param ids - sessions to fold titles for.
    * @param signal - cancellation, and the only way to put a ceiling on the cost.
    * @returns one settled result per requested id.
@@ -798,16 +798,19 @@ function settledWithin(agent: { whenIdle(): Promise<void> }, timeoutMs: number):
 /**
  * How long one session-corpus listing is reused before it is read again.
  *
- * Long enough to cover the browser's poll interval (ten seconds, see
- * `POLL_INTERVAL_MS` in the client half), because a window shorter than the
- * cadence it is meant to serve can never hit: every poll would pay a full
- * directory walk plus a frame read per session log, which is what the tab was
- * doing. Freshness does not come from this number — `agent/created` invalidates
- * outright, and everything that changes independently of the corpus (the report
- * digests, the transfer paths, the lanes) is still read fresh on every request.
- * A session created by ANOTHER process is the only thing that can be this late.
+ * Longer than the browser's poll interval (`POLL_INTERVAL_MS` in the client
+ * half), because a window shorter than the cadence it is meant to serve can
+ * never hit: every poll would pay a full directory walk plus a frame read per
+ * session log. Freshness does not come from this number — `agent/created`
+ * invalidates outright, and everything that changes independently of the corpus
+ * (the report digests, the transfer paths, the lanes) is still read fresh on
+ * every request. A session created by ANOTHER process is the only thing that
+ * can be this late.
  */
 const SESSION_LISTING_TTL_MS = 15_000
+
+/** Fallback context order for hosts without getContextOrder (0.3 uses PLUGIN_CLIS + 1, i.e. 221). */
+const NOTICE_CONTEXT_ORDER = 300
 
 /**
  * How often the delivery pump retries a hand-off that failed at the host boundary.
@@ -816,9 +819,6 @@ const SESSION_LISTING_TTL_MS = 15_000
  * promptly a due retry is noticed; it is not an attempt rate. A sweep runs only
  * while {@link ReportService.hasDeliveryTrouble} is true.
  */
-/** Fallback context order for hosts without getContextOrder (0.3 uses PLUGIN_CLIS + 1, i.e. 221). */
-const NOTICE_CONTEXT_ORDER = 300
-
 const DELIVERY_RETRY_SWEEP_MS = 30_000
 
 /**
@@ -1023,11 +1023,9 @@ function buildHost(ctx: Context): HostBundle {
 
   // The corpus listing, reused briefly and never run twice at once.
   //
-  // Every timeline request used to re-enumerate the whole durable session
-  // corpus, and the browser tab polls it. The listing is a directory walk plus a
-  // read of each log's first frame, so on a long-lived deployment it is the most
-  // expensive thing this surface does, and overlapping requests paid it
-  // repeatedly. Two rules fix that without inventing a second source of truth:
+  // The listing is a directory walk plus a read of each log's first frame, so on
+  // a long-lived deployment it is the most expensive thing this surface does.
+  // Two rules keep it cheap without inventing a second source of truth:
   //
   //  - **in-flight dedupe** — concurrent readers join the one running listing;
   //  - **reuse window longer than the poll cadence** — a listing is reused for
@@ -1136,13 +1134,9 @@ function buildHost(ctx: Context): HostBundle {
    *  4. **`readTitleSnapshots`** for what is left, capped in count, bounded in
    *     wall-clock, and remembered whatever it returns.
    *
-   * Measured on this machine, step 4 is the difference between a timeline request
-   * that answers in a fraction of a second and one that answers in eighteen: the
-   * harness resolves a non-resident session for that call by decoding its complete
-   * stored log, which is 389 ms to 1.3 s per session and was 5.1 s for one
-   * thirteen-session tree offline. It is what the previous version of this
-   * function did for every session on every poll, which is why the tab took longer
-   * to load than the browser's own timeout patience.
+   * Step 4 is the expensive fallback: the harness resolves a non-resident
+   * session for that call by decoding its complete stored log. Measurements and
+   * background are in docs/design.md.
    * @param ids - session ids to resolve.
    * @returns a title per session that has one.
    */
@@ -1352,8 +1346,8 @@ export function buildPeerHost(ctx: PeerHostContext, host: HostBundle): PeerHost 
     // On web/desktop profiles the official session controller already knows
     // how to resume an ordinary Session from its recorded preset and keeps it
     // resident like the GUI does. It also does not need the starter to be
-    // online, which lifts the old limitation for those profiles. Any refusal
-    // falls through to the existing direct resume below.
+    // online, so these profiles can resume a peer even after its starter is
+    // gone. Any refusal falls through to the direct resume below.
     let controllerFailure: string | undefined
     const controller = ctx.get('sessionController') as SessionControllerLike | undefined
     if (controller !== undefined && typeof controller.resolveAgent === 'function') {
@@ -1604,9 +1598,9 @@ const INSTANCE_WAIT_MS = 250
  * A profile can compose two rows of this package — the release row and the
  * developer-mode row (see `cordis.patch.yml`) — and the Plugins page can switch
  * them independently. Two instances would each own a mutex table for the same
- * ledger files, which the single-writer invariant does not cover: the README's
- * single-process assumption stops at *two processes*, and in-process duplicates
- * are worse than the last-writer-wins case those two would get.
+ * ledger files, which the single-writer invariant does not cover: that
+ * assumption stops at *two processes*, and in-process duplicates are worse than
+ * the last-writer-wins case those two would get.
  *
  * The slot lives on `globalThis` rather than in module scope so it survives a
  * module eviction: HMR disposes the old fiber and imports the module again, and a

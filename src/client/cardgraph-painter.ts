@@ -32,9 +32,9 @@ import { intersects, worldViewport } from './cardgraph-model.ts'
  * The 2D surface the painter draws through.
  *
  * A hand-picked subset of `CanvasRenderingContext2D`, which a real canvas context
- * satisfies as-is and a test can implement in twenty lines. Keeping it this small
- * is deliberate: every method here is one a hypothetical SVG painter must also
- * provide, and anything outside it would be a canvas-only shortcut.
+ * satisfies as-is and tests can implement with a small recorder. Keeping it this
+ * small is deliberate: every method here is one a hypothetical SVG painter must
+ * also provide, and anything outside it would be a canvas-only shortcut.
  */
 export interface PaintContext {
   save(): void

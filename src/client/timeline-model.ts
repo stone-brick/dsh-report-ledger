@@ -3,8 +3,8 @@
  *
  * Deliberately a plain module with no React and no DOM so the decisions a user
  * actually feels — which rows appear, what a search matches, how the status
- * chips count — are pinned by deterministic tests instead of being inferred from
- * a browser. The view imports this; it does not re-implement it.
+ * chips count — are covered by deterministic tests instead of being inferred
+ * from a browser. The view imports this; it does not re-implement it.
  *
  * @module dsh-report-ledger/client/timeline-model
  */
@@ -375,8 +375,8 @@ export type EmptyState = 'none' | 'no-reports' | 'filtered-out'
  * An empty ledger and a filter that matched nothing look identical on screen but
  * mean opposite things: one says "nothing has happened in this tree yet", the
  * other says "you are looking at a subset of what happened". Saying the wrong
- * one makes a working ledger look broken, so the choice is made here — where it
- * is pinned by tests — rather than inline in the view.
+ * one makes a working ledger look broken, so the choice is made here — where
+ * deterministic tests cover it — rather than inline in the view.
  *
  * Counted on REPORT rows only. Session rows always survive a status chip, so
  * counting them would let a tree full of sessions report itself as "you have

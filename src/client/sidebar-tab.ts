@@ -7,8 +7,8 @@
  * it through **cordis services**, never through imports: the client bundle's
  * purity gate rejects a cross-plugin value import, and that package's types are
  * not part of a third-party plugin's resolvable dependency set anyway. So the
- * two faces this module needs are asserted structurally here, exactly as
- * `client/index.ts` already asserts the `slots` and `locale` faces.
+ * two faces this module needs are declared structurally here, as
+ * `client/index.ts` declares the `slots` and `locale` faces.
  *
  * ## Why the registry is injected rather than read
  *
@@ -29,10 +29,9 @@
  *
  * ## What the body draws
  *
- * The drawing the conversation tab used to carry, filling the panel instead of
- * sitting in a fixed 420px box — the panel owns its height, and it can be split
- * or taken fullscreen, which is most of the reason to put a drawing in this
- * column at all.
+ * The drawing fills the panel instead of sitting in a fixed 420px box — the panel
+ * owns its height, and it can be split or taken fullscreen, which is most of the
+ * reason to put a drawing in this column at all.
  *
  * Picking a card does **not** open the detail here. A half-height drawing is the
  * price of an inline detail, and it is a bad price: the drawing is the reason the

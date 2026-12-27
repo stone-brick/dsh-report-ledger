@@ -44,8 +44,8 @@ const BODY_HEAD_LIMIT = 1200
  * Characters of a truncated body shown from its end.
  *
  * Larger than the head on purpose: a running collaboration appends its newest —
- * and therefore most relevant — sections at the end, and a head-only excerpt used
- * to hide exactly those. The tail is what a returning reader came for.
+ * and therefore most relevant — sections at the end, so a head-only excerpt
+ * would hide exactly those. The tail is what a returning reader came for.
  */
 const BODY_TAIL_LIMIT = 2000
 
@@ -122,8 +122,8 @@ function oneLineSubject(subject: string): string {
 /**
  * Trim recipient ids and drop blanks.
  *
- * A whitespace-only id used to be appended to a hop but discarded by the read
- * path, so the sender believed it had addressed someone the ledger never showed.
+ * A whitespace-only id must not become a hop that the read path discards, which
+ * would leave the sender believing it addressed someone the ledger never showed.
  * If the caller supplied recipients but none survive, that is an error, not a
  * silent no-op.
  */
@@ -1098,10 +1098,10 @@ export class ReportService {
     }
     const arrivals = outcomes.filter((outcome) => outcome.status === 'delivered')
     if (arrivals.length > 0) {
-      // The arrival is only claimed once the session log is durable. A crash
-      // between the inbox splice and this barrier used to leave the ledger and
-      // the recipient disagreeing; now the unrecorded hand-off stays pending and
-      // the next sweep reconciles it through `holds`.
+      // The arrival is only claimed once the session log is durable: a crash
+      // between the inbox splice and this barrier leaves the ledger and the
+      // recipient disagreeing, so the unrecorded hand-off stays pending and the
+      // next sweep reconciles it through `holds`.
       let durable = true
       try {
         await this.#host.flushSessionPersistence?.()
@@ -1110,9 +1110,9 @@ export class ReportService {
         const message = `session persistence flush failed: ${error instanceof Error ? error.message : String(error)}`
         failures.push(message)
         // A barrier that failed is a delivery failure for every arrival it was
-        // supposed to make durable. Without this the hand-off stayed pending with
-        // no backoff and no health entry, so the retry sweep never picked it up
-        // and `report_check` showed nothing wrong.
+        // supposed to make durable. Without this, the hand-off would stay pending
+        // with no backoff and no health entry, so the retry sweep would never pick
+        // it up and `report_check` would show nothing wrong.
         for (const arrival of arrivals) this.#deliveryFailed(arrival.targetId, message)
       }
       if (durable) {
@@ -1543,10 +1543,10 @@ export class ReportService {
       throw new Error('report-ledger: report_read limit must be a positive integer (body lines)')
     }
     // A read records a hop, and recording a hop rewrites the document — so a read
-    // is a writer and takes the same per-report mutex as every other writer. It
-    // used to run unlocked, which let it collide with a mutation's rename (an
-    // `EPERM` out of a tool that is nominally read-only) and let its
-    // full-document rewrite land over a just-appended section.
+    // is a writer and takes the same per-report mutex as every other writer.
+    // Without the lock it could collide with a mutation's rename (an `EPERM` out
+    // of a tool that is nominally read-only) or land its full-document rewrite
+    // over a just-appended section.
     return await this.#withLock(report, async () => {
       const found = await this.#load(report)
       const hops = await readHops(report)
@@ -1612,7 +1612,7 @@ export class ReportService {
    *  - **head and tail**: a body over the inline limit is shown from both ends,
    *    with a derived outline and an elision marker naming the line range left
    *    out. The tail is the half that matters — a running collaboration appends
-   *    its newest sections at the end, and a head-only excerpt hid exactly those.
+   *    its newest sections at the end, so a head-only excerpt would hide those.
    *  - **window**: `offset`/`limit` return a slice by body line. Slicing costs
    *    nothing extra because the body is already in memory.
    *
@@ -2805,7 +2805,7 @@ export class ReportService {
    * the host materializes it as durable user-role context and re-records it
    * after compaction removed it.
    *
-   * Rules, unchanged from the old injected notice:
+   * Rules:
    *  - only ADDRESSED recipients (a CC is context, not a debt);
    *  - only open reports with no receipt from that session and not authored by it;
    *  - nothing at all when nothing is owed.
@@ -2815,9 +2815,8 @@ export class ReportService {
    * never does I/O.
    */
   async refreshOutstandingNotices(): Promise<void> {
-    // Every caller — load prewarm, scheduled mutation refresh, and explicit
-    // tests — joins this one chain, so an older scan can never overwrite a
-    // newer snapshot.
+    // Every caller — load prewarm and scheduled mutation refresh — joins this
+    // one chain, so an older scan can never overwrite a newer snapshot.
     const next = this.#outstandingRefreshChain.then(() => this.#scanOutstandingNotices())
     this.#outstandingRefreshChain = next.then(() => undefined, () => undefined)
     await next
@@ -2886,16 +2885,11 @@ export class ReportService {
   /**
    * Deliver every held hand-off owed to any of these sessions, in one ledger pass.
    *
-   * The pass is shared on purpose. A delivery sweep used to be per session: the
-   * pump ran for each resident session at load and for each session created
-   * afterwards, and every run walked the whole ledger reading each document and
-   * each transfer path. That is `sessions × reports` file reads — on a twenty
-   * session, two hundred report ledger, eight thousand opens for work that is
-   * entirely about a handful of owed hand-offs. Reading the ledger once and
-   * answering for every waiting session costs one walk no matter how many of them
-   * there are.
+   * The pass is shared on purpose: the sweep reads the ledger once and answers
+   * for every waiting session, instead of paying `sessions × reports` document
+   * and path reads. Measurements and background are in docs/design.md.
    *
-   * Correctness is unchanged, and deliberately so:
+   * Correctness rules:
    *
    *  - pending is still derived from the hop stream and nothing else, so a
    *    hand-edited or half-written document cannot invent or lose an obligation;

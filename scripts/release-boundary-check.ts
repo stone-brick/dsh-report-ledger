@@ -187,8 +187,12 @@ try {
   const rows = Array.isArray(patch) ? patch.flatMap((layer) => layer.insert ?? []) : []
   const row = rows.find((inserted) => inserted.id === 'report-ledger')
   check('shipped patch inserts the report-ledger row', row !== undefined)
-  check('shipped patch carries exactly one row (no developer-mode row)', rows.length === 1,
-    rows.map((inserted) => String(inserted.id)).join(', '))
+  const developerRows = rows.filter((inserted) =>
+    String(inserted.id ?? '').includes('dev')
+    || String(inserted.name ?? '').includes('dev')
+    || inserted.config?.devMode === true)
+  check('shipped patch carries no developer-mode row', developerRows.length === 0,
+    rows.map((inserted) => `${String(inserted.id)}=${String(inserted.name)}`).join(', '))
   check('shipped patch never switches devMode on', rows.every((inserted) => inserted.config?.devMode !== true),
     rows.map((inserted) => `${String(inserted.id)}=${String(inserted.config?.devMode)}`).join(', '))
 

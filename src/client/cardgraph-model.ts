@@ -9,8 +9,8 @@
  * only structure — and a session becomes a **frame that contains** its reports,
  * so belonging is drawn by containment rather than inferred from a column.
  *
- * Three rules keep this module the same kind of thing as the swimlane's — pure,
- * DOM-free, byte-deterministic for one input, and pinned by assertions:
+ * Three rules keep this module pure, DOM-free, and byte-deterministic for one
+ * input (covered by deterministic tests):
  *
  *  1. **Column = depth, vertical order = the ledger's own order.** The payload's
  *     session list is already a DFS pre-order, so a frame's column is its depth
@@ -70,7 +70,8 @@ export interface CardgraphOptions {
    *
    * Two-pass and opt-in because it changes the drawing's extent and therefore the
    * fit: a caller that measured a box once wants a stable width, and a test that
-   * pins a gap wants that gap. The view turns it on; nothing else has to.
+   * depends on a fixed gap wants that gap. The view turns it on; nothing else has
+   * to.
    */
   readonly cardColumnGap?: number
   readonly fitChannels?: boolean
@@ -82,7 +83,7 @@ export interface CardgraphOptions {
    * Card size per tier.
    *
    * A whole record rather than a partial one, so "which sizes are in play" is one
-   * value that can be replaced wholesale by a test.
+   * value that tests can replace wholesale.
    */
   readonly sizes: Readonly<Record<CardgraphLod, CardSize>>
   /** Height of a frame's title bar. */

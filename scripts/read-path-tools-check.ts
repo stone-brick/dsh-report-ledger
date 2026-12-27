@@ -17,6 +17,7 @@ export {}
 import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { OCCASIONAL_TOOLS } from '../src/report/footprint.ts'
 
 const root = await mkdtemp(join(tmpdir(), 'report-ledger-read-path-tools-'))
 process.env.DSH_HOME = root
@@ -66,21 +67,58 @@ try {
     return await entry.execute(args, {} as never)
   }
 
+  const ids = {
+    root: threadRoot.front.report,
+    a: lineA.front.report,
+    b: lineB.front.report,
+    aDetail: lineADetail.front.report,
+  }
+  /** The rendered row for one report id; the header line names the root too, so match the row's own id. */
+  const rowOf = (text: string, id: string): string | undefined =>
+    text.split('\n').find((row) => new RegExp(`^\\s*${id}\\s`).test(row))
+  /** Leading indentation of one rendered row. */
+  const indentOf = (text: string, id: string): number => {
+    const row = rowOf(text, id)
+    return row === undefined ? -1 : row.length - row.trimStart().length
+  }
+
   const toolTree = await callTool('report_list', { thread: lineADetail.front.report })
-  check('report_list renders the line as a tree and marks the requested report',
-    toolTree.includes(`thread ${threadRoot.front.report} (4 report(s); requested from ${lineADetail.front.report})`)
-    && toolTree.includes('<- requested'), toolTree)
-  check('a grandchild is indented by two levels', toolTree.includes(`\n    ${lineADetail.front.report} [`), toolTree)
-  check('a thread tree shows the subject and status of each row',
-    toolTree.includes('[open] line A') && toolTree.includes('[open] thread root'), toolTree)
+  check('report_list renders every report in the thread line',
+    [ids.root, ids.a, ids.b, ids.aDetail].every((id) => rowOf(toolTree, id) !== undefined), toolTree)
+  const threadRows: [string, string][] = [
+    [ids.root, 'thread root'], [ids.a, 'line A'], [ids.b, 'line B'], [ids.aDetail, 'line A detail'],
+  ]
+  check('the thread rows show each report subject and status',
+    threadRows.every(([id, subject]) => {
+      const row = rowOf(toolTree, id)
+      return row !== undefined && row.includes(subject) && row.includes('open')
+    }), toolTree)
+  check('the thread indents children under the root and grandchildren under their parent',
+    indentOf(toolTree, ids.root) >= 0
+      && indentOf(toolTree, ids.root) < indentOf(toolTree, ids.a)
+      && indentOf(toolTree, ids.a) === indentOf(toolTree, ids.b)
+      && indentOf(toolTree, ids.a) < indentOf(toolTree, ids.aDetail),
+    `${indentOf(toolTree, ids.root)}/${indentOf(toolTree, ids.a)}/${indentOf(toolTree, ids.b)}/${indentOf(toolTree, ids.aDetail)}`)
 
   const combined = await callTool('report_list', { thread: threadRoot.front.report, status: 'closed' })
-  check('thread= refuses to be combined with a flat filter', combined.includes('selector'), combined)
+  check('thread= refuses to be combined with a flat filter',
+    combined.length > 0 && [ids.root, ids.a, ids.b, ids.aDetail].every((id) => !combined.includes(id)), combined)
   const missingThread = await callTool('report_list', { thread: 'R-9999' })
-  check('thread= on a missing report names it', missingThread.includes('no report "R-9999"'), missingThread)
+  check('thread= on a missing report names the missing id',
+    missingThread.includes('R-9999') && !missingThread.includes(ids.root), missingThread)
   const onRoot = await callTool('report_list', { thread: threadRoot.front.report })
-  check('a thread requested from its root needs no "requested from" suffix',
-    onRoot.startsWith(`thread ${threadRoot.front.report} (4 report(s))`), onRoot)
+  const markedRow = rowOf(toolTree, ids.aDetail)
+  const plainRow = rowOf(onRoot, ids.aDetail)
+  check('a thread requested from the middle marks the requested report distinctly',
+    markedRow !== undefined && plainRow !== undefined && markedRow !== plainRow
+      && markedRow.includes(ids.aDetail) && plainRow.includes(ids.aDetail)
+      && indentOf(toolTree, ids.aDetail) === indentOf(onRoot, ids.aDetail),
+    `${String(markedRow)} vs ${String(plainRow)}`)
+  check('a thread requested from its root marks the root row and leaves the other rows unchanged',
+    [ids.a, ids.b].every((id) => rowOf(onRoot, id) !== undefined && rowOf(onRoot, id) === rowOf(toolTree, id))
+      && rowOf(onRoot, ids.root) !== undefined && rowOf(onRoot, ids.root) !== rowOf(toolTree, ids.root)
+      && plainRow !== markedRow,
+    onRoot)
 
   // ---- the occasional footprint is a deployment-level tool gate ------------
   const lightCaptured = new Map<string, { name: string; description: string }>()
@@ -99,25 +137,28 @@ try {
     },
   } as never, { enabled: false } as never, 'occasional')
   const lightNames = [...lightCaptured.keys()].sort()
-  check('occasional registers exactly its eight tools',
-    lightNames.join() === ['peer_list', 'report_ack', 'report_author', 'report_close', 'report_contribute',
-      'report_list', 'report_read', 'report_send'].join(), lightNames.join())
-  const hiddenNames = ['report_amend', 'report_attention', 'report_cc', 'report_check', 'report_forward',
-    'report_handover', 'report_lease', 'report_release', 'report_transfer', 'peer_start', 'peer_wake']
+  const fullNames = [...captured.keys()].sort()
+  const expectedOccasional: string[] = [...OCCASIONAL_TOOLS].sort()
+  check('occasional registers exactly the tools its footprint lists',
+    lightNames.join() === expectedOccasional.join(), lightNames.join())
+  const omittedFromFull = fullNames.filter((name) => !expectedOccasional.includes(name))
+  check('occasional is the full surface minus the tools its footprint omits',
+    omittedFromFull.length > 0 && omittedFromFull.every((name) => !lightNames.includes(name))
+      && lightNames.every((name) => fullNames.includes(name)),
+    `leaked=${omittedFromFull.filter((name) => lightNames.includes(name)).join(',')}`)
   const lightDescriptions = [...lightCaptured.values()].map((entry) => entry.description).join('\n')
-  check('occasional tool descriptions do not advertise a hidden tool',
-    hiddenNames.every((name) => !lightDescriptions.includes(name)),
-    hiddenNames.filter((name) => lightDescriptions.includes(name)).join(','))
-  check('occasional report_author still explains how to find the recipient',
-    lightDescriptions.includes('`peer_list`') && !lightDescriptions.includes('`peer_start`'))
-  check('peer_list is still registered read-only discovery in occasional',
-    lightCaptured.has('peer_list') && typeof lightCaptured.get('peer_list')?.description === 'string'
-      && lightCaptured.get('peer_list')?.description.includes('resident one receives a report immediately') === true)
+  const referencedInDescriptions = [...new Set(lightDescriptions.match(/(?:report|peer)_[a-z_]+/g) ?? [])]
+  check('occasional tool descriptions name no tool the footprint hides',
+    referencedInDescriptions.every((name) => expectedOccasional.includes(name)),
+    referencedInDescriptions.filter((name) => !expectedOccasional.includes(name)).join(','))
+  check('occasional report_author still explains how to find a recipient',
+    (lightCaptured.get('report_author')?.description ?? '').includes('peer_list'))
+  check('peer_list remains registered as occasional discovery with a description',
+    lightCaptured.has('peer_list') && (lightCaptured.get('peer_list')?.description ?? '').trim().length > 0)
   // The retained tools still execute through their original definitions.
   const lightRead = lightCaptured.get('report_read') as unknown as { execute(args: unknown, exec: unknown): Promise<string> }
   const lightBody = await lightRead.execute({ report: threadRoot.front.report }, { agent: { id: 'session-a' } } as never)
   check('a retained occasional read tool still returns the report', lightBody.includes('root body'), lightBody)
-  const fullNames = [...captured.keys()].sort()
   check('omitting footprint keeps the pre-existing full tool surface', fullNames.includes('report_amend')
     && fullNames.includes('peer_start') && fullNames.includes('report_cc'))
 } finally {

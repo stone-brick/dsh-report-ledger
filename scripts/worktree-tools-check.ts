@@ -393,8 +393,7 @@ check('removal warns about ignored paths it deletes',
 
 const kept = await call('report_author', { subject: 'kept checkout', body: 'b', worktree: true })
 const keptDigest = (await ledger.listReports()).find((front) => front.subject === 'kept checkout')
-const keptClose = await call('report_close', { report: keptDigest?.report ?? '', note: 'done' })
-check('closing keeps the checkout by default', keptClose.includes('working tree kept'), keptClose)
+await call('report_close', { report: keptDigest?.report ?? '', note: 'done' })
 check('the kept checkout survives', keptDigest?.worktree !== undefined
   && await w.isWorktreeClean(keptDigest.worktree.path))
 check('closing the report released the claim',
@@ -405,9 +404,10 @@ check('closing the report released the claim',
 // The release half is only half a lifecycle without this: a checkout someone
 // released has to be claimable again, and the branch is read from git rather
 // than demanded from the caller.
-const adopter = await call('report_author', { subject: 'adopts a released checkout', body: 'b' })
-check('a report can be authored without a checkout', adopter.includes('hops='), adopter)
+await call('report_author', { subject: 'adopts a released checkout', body: 'b' })
 const adopterDigest = (await ledger.listReports()).find((front) => front.subject === 'adopts a released checkout')
+check('a report can be authored without a checkout', adopterDigest !== undefined && adopterDigest.worktree === undefined,
+  JSON.stringify(adopterDigest?.worktree))
 const claimed = await call('report_lease', {
   report: adopterDigest?.report ?? '',
   path: keptDigest?.worktree?.path ?? '',

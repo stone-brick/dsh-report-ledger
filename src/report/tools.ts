@@ -1,15 +1,18 @@
 /**
  * The model-facing tools of the report ledger.
  *
- * Eighteen tools are registered by default and nineteen when the worktree
- * feature is on: author, co-author, address, copy, forward, read, list, check,
- * acknowledge, amend, close and release, plus discovery (peer_list), creation
- * (peer_start) and revival (peer_wake) — and report_lease, which exists only with
- * the feature.
+ * The `full` footprint registers the `report_*` family — authoring,
+ * contributing, addressing (`send` / `cc` / `forward`), reading, listing,
+ * checking, acknowledging, asking or withdrawing attention, amending, closing,
+ * releasing, transferring and handing over — plus discovery (`peer_list`),
+ * creation (`peer_start`) and revival (`peer_wake`). `report_lease` exists only
+ * when the worktree feature is enabled, and the `occasional` footprint registers
+ * only {@link OCCASIONAL_TOOLS}.
+ *
  * `report_transfer` and `report_handover` are the retirement half: a hand-off that
  * would otherwise stay owed forever, and the act of moving a departing session's
- * assets to a successor. Most report_* tools record a hop, so the transfer path is
- * a by-product of normal use; `report_check` is the read-only exception.
+ * assets to a successor. Most `report_*` tools record a hop, so the transfer path
+ * is a by-product of normal use; `report_check` is the read-only exception.
  *
  * @module dsh-report-ledger/report/tools
  */

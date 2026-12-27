@@ -245,7 +245,7 @@ reports/R-0001.route.jsonl   append-only 传递路径，一行一跳
 web profile 里多两处：
 
 - **会话头部的「汇报」标签页**：一条自上而下的时间线，把会话分叉与汇报按时间合并；`本会话树 / 全部汇报` 切换视图范围（后者是磁盘上整本账本，跨会话、跨项目，并带项目列）；状态芯片带数量、搜索框覆盖编号/主题/收件人/任务/检出/等回答的问题，点一行就地展开传递路径、正文与仍在等待的收件人；有开放提问的行带「等回答」徽标，悬停显示问题。
-- **右侧栏的画布标签页**：一份汇报画成发起者帧里的一张卡，传递路径画成跨会话的线；点卡片跳到「汇报」标签页读它。交互规则与可见性约束见 [界面](docs/ui.md)，几何与实测见 [画布](docs/ui-canvas.md)。
+- **右侧栏的画布标签页**：一份汇报画成发起者帧里的一张卡，传递路径画成跨会话的线；点卡片跳到「汇报」标签页读它。交互规则与可见性约束见 [界面](docs/ui.md)；画布的设计与实测记录已归档在 [画布历史记录](docs/archive/ui-canvas.md)。
 
 ## 已知限制
 
@@ -258,34 +258,34 @@ web profile 里多两处：
 - **`fromName` 是会话标题**，即"会话名"而非"代理名"。
 - **汇报页无法隐藏 composer。** `conversation.view` 的契约没有 composer 可见性维度，外壳在视图下方无条件渲染输入区，所以汇报页底部始终有输入框。视图侧唯一能整块替换它的是 `conversation.composer` 链（审批/提问面板用的同一机制），拿它隐藏属于偏用：该页会同时失去输入、发送、停止、模型/权限控件与队列/待办 dock。等上游给 view 定义提供正式开关后再做。
 
-工作区相关的限制（默认关闭，未开启时都不适用）见 [工作区](docs/worktree.md)。审计中已确认、但有意暂缓的五项（脚本清理、10k 深链、画布 emoji/帧 hover、视图焦点/无声点击/pane、publish shasum 断言）见 [已知未修问题](docs/known-issues.md)。
+工作区相关的限制（默认关闭，未开启时都不适用）见 [工作区](docs/worktree.md)。0.2.4 / 0.2.6 发布前审计中记录、有意暂缓的五项问题见 [已知未修问题（2026-11 审计快照）](docs/archive/known-issues-2026-11.md)；它是历史记录，不是当前路线图。
 
 ## 文档
 
-正文按读者分开。只想用起来，上面这些就够了；下面这些是「要改它」或「想知道为什么」时才需要的。
+正文按读者分开。只想用起来，上面这些就够了；下面这些是「要改它」或「想知道为什么」时才需要的。完整分类（现行入口 / 维护参考 / 评估档案 / 历史归档）见 [文档导航](docs/README.md)。
 
 | 文档 | 什么时候读 |
 |---|---|
+| [文档导航](docs/README.md) | 全部文档的分层入口，以及评估档案与历史归档说明 |
 | [设计](docs/design.md) | 账本布局、读路径的性能模型、修正与生命周期的理由、退役交接、提示词协议 |
-| [Super-agent 笔记](docs/super-agent-notes.md) | 从另一个 Agent 架构借鉴生命周期与消息传递：哪些值得搬、哪些会破坏账本的不变量 |
 | [工作区](docs/worktree.md) | 要用 git 检出隔离，或想知道"独立"到底独立了什么 |
-| [界面](docs/ui.md) | 时间线标签页的交互规则、数据通路、HTTP 守卫与信任假设 |
-| [画布](docs/ui-canvas.md) | 卡片图的几何、为什么一个图库都不引、每项决定的实测数字 |
+| [界面](docs/ui.md) | 时间线、右侧栏画布的交互规则，数据通路、HTTP 守卫与信任假设 |
 | [同伴](docs/peers.md) | `peer_start` 开出来的到底是什么、它落在哪个工作区分组 |
-| [工程约定](docs/pitfalls.md) | 改这个仓库之前：23 条踩过的坑，每一条都对应一次真实故障 |
 | [开发、构建与验证](docs/dev-build.md) | 构建、测试分层、HMR 开发回路、隔离 profile |
 | [开发者模式](docs/dev-agents.md) | 开发期陪跑代理：名单、增减、退役、归档 |
 | [发布](docs/publishing.md) | 维护者：产物清单、可信发布、CI 分工、Gitee 镜像 |
 | [社区市场上架材料](docs/marketplace/README.md) | 维护者：awesome-dsh-plugin 与 dsh-plugin.shop 的定稿文案、投稿条目、提交与验收清单 |
-| [已知未修问题](docs/known-issues.md) | 审计确认、但有意暂缓的五项：证据报告、影响、建议修法、状态 |
+| [Agent Teams 评估记录](docs/evaluation-agent-teams.md) | 2026-12-27 的评估协议与记录；本次评估记录，不是长期发布门槛 |
+| [历史归档](docs/archive/README.md) | 2026-11 审计快照、旧工程约定、Super-agent 笔记与画布设计实测；保留历史原文，不作为现行契约 |
 
 ## 开发
 
 ```sh
 pnpm build        # 三个产物：lib/index.js（宿主半）、lib/client.js（浏览器半）、
                   # dev/bundle/lib/index.js（开发者附加包，不发布）
-pnpm test         # 十九套确定性检查，1397 项断言（不需要 DSH，不碰真实账本）
-pnpm check        # 完整本地门禁：typecheck + test + test:tools
+pnpm test         # 可移植的确定性检查（不需要 DSH，不碰真实账本；套数与断言数以命令输出为准）
+pnpm check        # typecheck + test + test:tools；不包含发布边界检查
+node scripts/release-boundary-check.ts   # 发布边界检查（打包产物不得携带 dev/）；当前不在 pnpm check 内
 ```
 
 开发与测试需要 **Node ≥ 22.18**（脚本直接跑 `.ts`，依赖 type stripping；构建依赖链也声明 `^22.18.0 || >=24.11.0`）。`lib/` 随源码提交，所以 clone 下来不用构建也能跑。开发回路、测试为什么分成 `test` 与 `test:tools`、CI 为什么只跑前者，都在 [开发、构建与验证](docs/dev-build.md)。

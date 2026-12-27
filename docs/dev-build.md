@@ -1,29 +1,19 @@
 # 开发、构建与验证
 
-本仓库的开发回路、测试分层与本地门禁。安装到 profile 的细节也在本文；发布流程见 [发布](publishing.md)。
+本仓库的开发回路、测试分层与本地验证。安装到 profile 的细节也在本文；发布流程见 [发布](publishing.md)。
 
 ```sh
 pnpm build        # 三个产物：lib/index.js（host 半）、lib/client.js（client 半）、
                   # dev/bundle/lib/index.js（开发者附加包，不发布、不在 files 白名单里）
-pnpm test         # 十九套确定性检查共 1397 项断言：账本内核与生命周期 143 + 提示词角色分流与适配 141
-                  # + 投递幂等与送达诊断 53 + 冷启动点名 19 + attention 结构化提问 33 + 开发者名册 53 + 开发者归档 29
-                  # + 退役交接 30
-                  # + 读路径（前缀读/签名缓存/单趟投递/正文窗口与大纲/线程视图/时间戳与 created）114
-                  # + 时间线装配与路由守卫 91
-                  # + 时间线模型（筛选/线程/空状态/身份/正文/围栏）102
-                  # + 卡片画布模型（分档尺寸/帧装箱/端口均分/通道布线/线程布线/同沟槽合并/相邻卡短跳/线程分行/帧内车道/箭头留空/帧边按端口加长/车道错位/车道按端口排序/为线让路/固定档位 fit/剔除/视口/拾取/填满宽度/下钻范围）150
-                  # + 卡片画布画家（绘制顺序/裁剪/虚线/圆角/箭头/中点标记/悬停展开/悬停流光/多圆点/遮罩/主题/指针色/选中不遮罩/状态形状/折行/度量缓存）105
-                  # + worktree 适配器（porcelain 解析/路径归一化/git 拒绝分类/格式版本闸门）84
-                  # + 租约裁判（双层占用/并发只赢一个/凭证来自 git/交还与结案）86
-                  # + 分配（命名 ref 安全性/活跃预算/陈旧记录/幽灵终态/回滚/跨仓库保留计数/不自动删除/孤儿警告）82
-                  # + 维护视图（六种检出状态/未绑定检出/悬空条目/故意移除不误报/告警阈值/未合并分支）51
-                  # + 两界面共选（画布 ↔ 汇报列表：悬停来源/打开状态/标签点击/折叠到 More 菜单）16
-                  # + 宿主桌面打开（可用性/应用列表/默认·指定·reveal/失败降级/0.3 desktopFiles 优先与 0.2 session 回落）15
-                  #（不需要 DSH，不触碰真实账本，不启动服务器；worktree 相关的四套会在临时目录里建真仓库）
-pnpm test:tools   # 工作区工具面 + 宿主接线 + 同伴名册 + 读路径工具面 312 项（84 + 99 + 117 + 12）—— 只能在有官方包层的地方跑，见下
+pnpm test         # 可移植的确定性检查（不需要 DSH，不触碰真实账本，不启动服务器；
+                  # worktree 相关套件会在临时目录里建真仓库）
+pnpm test:tools   # 工作区工具面 + 宿主接线 + 同伴名册 + 读路径工具面 —— 需要官方包层，见下
 pnpm typecheck    # 对部署中的 harness 类型做全量类型检查
-pnpm check        # 以上三者的合并，也就是完整的本地门禁
+pnpm check        # typecheck + test + test:tools；不包含发布边界检查
+node scripts/release-boundary-check.ts   # 发布边界检查（打包产物不得携带 dev/）；当前不在 pnpm check 内
 ```
+
+套数与断言数以命令输出为准；本文当前说明不再抄录这些会随提交变化的精确数字，下文日期化历史记录中的数字只保留为当时快照。
 
 开发与测试需要 **Node ≥ 22.18**（脚本直接跑 `.ts`，依赖 type stripping；当前构建依赖链也声明
 `^22.18.0 || >=24.11.0`）；运行产物本身只要求 Node ≥ 20（见 `engines`）。
@@ -39,8 +29,7 @@ package.json 里声明**的包：本机靠 `node_modules/@deepseek-ai` 的 junct
 可移植子集必须只依赖 `yaml` 与 Node 内置模块。
 
 这与 typecheck 面对的是同一个约束（CI 里没有官方包层），处理方式也刻意一致：**CI 跑它跑得了的
-那部分，跑不了的留在本地门禁里**。`pnpm check` 是完整门禁，`pnpm test` 是它可移植的子集——`ci.yml`
-与 `publish.yml` 都只跑后者；`ci.yml` 另在构建后核对已提交的 `lib/`，`publish.yml` 只测试加构建。把这个分工写在脚本名上而不是注释里，是为了失败信息不至于指向一个与
+那部分，跑不了的留在本地 `pnpm check` 里**。`pnpm check` 是 `typecheck + test + test:tools` 的组合，`pnpm test` 是其中可移植的子集；它**不包含**发布边界检查，发版前另行运行 `node scripts/release-boundary-check.ts`。`ci.yml` 与 `publish.yml` 都跑 `pnpm test`、构建和发布边界检查，不跑 `test:tools` 或 typecheck；`ci.yml` 另在构建后核对已提交的 `lib/`，`publish.yml` 在测试与构建后执行发布。把这个分工写在脚本名上而不是注释里，是为了失败信息不至于指向一个与
 被测代码毫无关系的模块名。
 
 ## 安装到 profile
@@ -121,7 +110,7 @@ package.json 里声明**的包：本机靠 `node_modules/@deepseek-ai` 的 junct
 
 > **当前支持范围（0.2.10 起）：DSH `>=0.2.3 <0.4.0`。** 下界是宿主开始执行 `WebRoute.auth` 的版本线；三条只读路由全部要求宿主认证。下面关于 0.2.0-rc.2 至 0.2.2 的记录是当时版本的实测历史，只适用于 ≤0.2.9 的旧发行版，不再构成当前兼容承诺。
 
-- **DSH 0.2.0-rc.2 对齐**：构建产物与该版本的平台模块表逐条比对一致，类型检查、构建与全部确定性断言均通过（套数与数量见上面的命令注释）。0.1.5-rc.3 已不再支持：那个 shell 的图标导出带画板尺寸后缀（如 `IconCopyOutline16`），0.2.0 改成尺寸中立的 `…Regular` / `…Medium` 成对导出，尺寸交给 `size` prop。
+- **DSH 0.2.0-rc.2 对齐**：构建产物与该版本的平台模块表逐条比对一致，类型检查、构建与全部确定性断言均通过（套数与数量以命令输出为准）。0.1.5-rc.3 已不再支持：那个 shell 的图标导出带画板尺寸后缀（如 `IconCopyOutline16`），0.2.0 改成尺寸中立的 `…Regular` / `…Medium` 成对导出，尺寸交给 `size` prop。
 - **DSH 0.2.1 线已实测（rc.2 / rc.3 / rc.4，两半都测）**：每个版本都在隔离 prefix（`npm i @deepseek-ai/dsh@<ver> --prefix <scratch>`）+ 隔离 `DSH_HOME` + 从模板生成的 `headless` 与 `web` 两个 profile 里跑。
   - **宿主半**：工具注册与调用（`report_author` 真的落盘并回显 `hops/reads`）、投递、对非驻留会话的挂账、`peer_wake` 经 `ctx.agents.resume` 恢复会话并补投（工具自报「it was not resident, and the host resumed it」）、权限继承。三个版本逐条一致。类型面另做逐字比对：`defineTool`、`realpathNormalize`、`SESSION_FORMAT_VERSION = 4`（投递消息的 producer source kind 未变）、`agents.resume` / `ResumeAgentOptions` 整块未动；0.2.1 真正的差异只有 `ToolPresentationMode` 去掉 `'both'` 与新增 `ptc-calls`，都不在本插件的接口面上。
   - **浏览器半**：`dsh webdemo --port <p> --no-open` 起隔离实例，用带 token 的 URL 在浏览器里验：会话视图的三标签出现「对话 / 轨迹 / 汇报」，汇报页渲染筛选条与行（`R-0001 … from=… · 6 跳 · 1 读 · 最后 送达`，`reads` 的显示在这个版本上同样生效），右侧栏的「汇报画布」胶囊可停靠并画出卡片（`1 个框 · 1 份汇报` / `2 个框 · 1 份汇报`）。三个版本都通过。

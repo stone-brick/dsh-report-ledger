@@ -1542,7 +1542,7 @@ declare class ReportService {
    * the host materializes it as durable user-role context and re-records it
    * after compaction removed it.
    *
-   * Rules, unchanged from the old injected notice:
+   * Rules:
    *  - only ADDRESSED recipients (a CC is context, not a debt);
    *  - only open reports with no receipt from that session and not authored by it;
    *  - nothing at all when nothing is owed.
@@ -1563,16 +1563,11 @@ declare class ReportService {
   /**
    * Deliver every held hand-off owed to any of these sessions, in one ledger pass.
    *
-   * The pass is shared on purpose. A delivery sweep used to be per session: the
-   * pump ran for each resident session at load and for each session created
-   * afterwards, and every run walked the whole ledger reading each document and
-   * each transfer path. That is `sessions × reports` file reads — on a twenty
-   * session, two hundred report ledger, eight thousand opens for work that is
-   * entirely about a handful of owed hand-offs. Reading the ledger once and
-   * answering for every waiting session costs one walk no matter how many of them
-   * there are.
+   * The pass is shared on purpose: the sweep reads the ledger once and answers
+   * for every waiting session, instead of paying `sessions × reports` document
+   * and path reads. Measurements and background are in docs/design.md.
    *
-   * Correctness is unchanged, and deliberately so:
+   * Correctness rules:
    *
    *  - pending is still derived from the hop stream and nothing else, so a
    *    hand-edited or half-written document cannot invent or lose an obligation;
@@ -1603,11 +1598,11 @@ interface Config {
    * Model-facing tool footprint for this deployment.
    *
    * `full` (default) preserves the complete ledger and peer tool surface.
-   * `occasional` registers only the seven basic report tools and serves a
-   * compact standalone protocol when Agent Teams is off. It is meant for
-   * deployments that rarely use more than one agent and works without enabling
-   * Agent Teams. The on-disk format, delivery and read-only browser views are
-   * the same under both footprints.
+   * `occasional` registers only `OCCASIONAL_TOOLS` — the seven basic `report_*`
+   * tools plus `peer_list` — and serves a compact standalone protocol when Agent
+   * Teams is off. It is meant for deployments that rarely use more than one
+   * agent and works without enabling Agent Teams. The on-disk format, delivery
+   * and read-only browser views are the same under both footprints.
    */
   footprint?: Footprint;
   /**

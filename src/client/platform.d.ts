@@ -9,33 +9,18 @@
  * `tsdown.config.ts`.
  *
  * ⚠️ **This declaration shadows the real package.** In a DSH deployment the
- * package IS resolvable from `tsc`'s `@deepseek-ai/*` path — measured (R-0025):
- * a name that exists only here and not in the platform at all still typechecks,
- * because an ambient `declare module` for a resolvable package wins name
- * resolution. So the shapes below, not the shell's own `.d.ts`, are what every
- * call site is checked against, and a platform change is invisible to `tsc`.
+ * package IS resolvable from `tsc`'s `@deepseek-ai/*` path, so an ambient
+ * `declare module` for a resolvable package wins name resolution: the shapes
+ * below, not the shell's own `.d.ts`, are what every call site is checked
+ * against, and a platform change is invisible to `tsc`.
  *
  * It is kept on purpose: a checkout without DSH installed at that path must
  * still typecheck, and taking the shell's package as a dependency is not an
- * option for a third-party plugin. The price is that every DSH upgrade needs a
- * manual re-read of the primitives' `lib/types`, checking at least:
+ * option for a third-party plugin. Every DSH upgrade therefore needs a manual
+ * re-read of the primitives' `lib/types` against the declarations below.
  *
- *   - `MarkdownText` requires `labels`, whose `code` and `footnotes` are
- *     required (the memoized identity also matters: a new one drops its cache);
- *   - `Tag` takes tone / className / children ONLY — no `onClick`, no `title`;
- *   - `StateDot` states are `done | warning | ongoing | error | idle`;
- *   - `Button` / `Input` / `Pill` accept native element attributes (`Button` and
- *     `Input` forward refs);
- *   - `writeClipboard` returns `Promise<boolean>`;
- *   - `Menu` is owner-controlled (`open` + `onClose`), renders its `anchor` in
- *     place, and its `items` are data rows — `onSelect(id)` fires for a row, not
- *     for a separator or a label;
- *   - `FileTypeIcon` takes a path (or a resolved kind) and draws the platform's
- *     own category glyph — the delivery cards' file tiles use it.
- *
- * The shape asserted below is exactly what this plugin uses, and nothing more:
- * adding a field here that the view then passes and the shell ignores would be a
- * silent no-op.
+ * The declarations cover what this plugin uses and nothing more: adding a field
+ * here that the view then passes and the shell ignores would be a silent no-op.
  *
  * @module dsh-report-ledger/client/platform
  */

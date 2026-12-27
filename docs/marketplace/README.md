@@ -86,12 +86,14 @@
 
 ## 本次修复验证（2026-12-22）
 
+以下为当日验证记录；测试套数、断言数与通过项数会随代码和工具变化，只作历史记录，当前计数以命令输出为准。
+
 - 两份材料的字段与格式断言通过（材料、准入文案、版本与本地链接共 12 项复核）；YAML 由项目的 `yaml` 依赖解析，JSON 为合法无 BOM UTF-8，目标路径与字段符合上游当前校验约束；更新后的店铺分支运行上游 `validate.mjs` 通过：`校验通过: 55 个 curated 条目`。
-- `pnpm check` 退出码 0：23 套共 **1641/1641** 项通过（`pnpm test` 1352 项 + `pnpm test:tools` 289 项），其中新增两项回归：三条路由注册都必须显式 `required`；manifest 的 `engines.dsh` 必须排除忽略路由认证的宿主。typecheck 对照 DSH 0.3.0-rc.4。
+- 当时 `pnpm check` 退出码 0：23 套共 **1641/1641** 项通过（`pnpm test` 1352 项 + `pnpm test:tools` 289 项），其中新增两项回归：三条路由注册都必须显式 `required`；manifest 的 `engines.dsh` 必须排除忽略路由认证的宿主。typecheck 对照 DSH 0.3.0-rc.4。
 - `pnpm build` 退出码 0，仅 `lib/index.js` 三处认证声明更新；`node scripts/release-boundary-check.ts` 32/32 项通过。
 - 发布流程：标签 `v0.2.10` 触发的可信发布成功；npm `latest`、tarball 下载和 GitHub Release 附件均已回读核验；主分支 CI 与 Gitee 镜像成功。
 - 隔离实机（DSH 0.3.0-rc.4，全新临时 `DSH_HOME`，从本地打出的 0.2.10 tarball 安装）：未认证直连 `timeline` / `report` / `worktrees` 全部返回宿主 `401 unauthorized` 且 `Cache-Control: no-store`；用启动 URL 的 token 登录后，带同一会话 cookie 的 `timeline?scope=all` 与 `worktrees` 返回 `200` 及插件 `{ok:true}` 信封，`report?id=R-0001` 到达 handler 后返回既定 `404 unknown-report`；有效 cookie 加 `Origin: http://evil.example` 返回 `403 forbidden`。下界依据宿主路由准入契约及上游指南；本机没有另装 0.2.3 稳定版复测，`dshReleases` 只列已实测的 0.3.0-rc.3 / rc.4。
-- 更早 2026-12-18 的材料准备验证（30 条断言、当时 1639 项、0.2.9 隔离安装）保留在 git 历史；当前数字以上述 0.2.10 验证为准。
+- 更早 2026-12-18 的材料准备验证（30 条断言、当时 1639 项、0.2.9 隔离安装）保留在 git 历史；以上均为当时记录，当前测试计数以命令输出为准。
 
 ## 商城文案更新验证（2026-12-24）
 

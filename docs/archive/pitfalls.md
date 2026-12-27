@@ -1,5 +1,7 @@
 # 工程约定：踩过的坑
 
+> **历史归档（2026-12-27 归档，不作为现行契约）**：本文保留历史原文，记录的是过去故障与当时的工程判断；文中“绝不 / 不要”等措辞不是长期禁令。现行导航见[文档导航](../README.md)，归档说明见[归档索引](README.md)。
+
 这些不是风格偏好，每一条都对应一次真实故障：症状、根因与修法都在里面。改这个仓库之前值得通读一遍——违反它们的结果通常是「看起来能用，但在某个场景下静默出错」。
 
 - **绝不新增自定义会话事件类型。** `SessionEventMap` 看起来可扩展，但持久化读取路径 `assertEventsSupported` 只在 `KNOWN_SESSION_EVENT_TYPES` 命中或事件带 `ignorable: true` 时放行，而 `Session.append` 从不设置 `ignorable`；白名单是从仓库内成员生成的字面量。追加新类型会让**该会话日志在重载时不可读**。因此账本走文件，模型可见的摘要走 `source: {kind:'plugin:report-ledger', form:'relay'}`（session format v4 要求生产者自有 kind；旧的 catch-all `plugin` 会被 admission 拒收，那会让接收方的首轮在第 1 步就死掉）。
@@ -29,4 +31,4 @@
 
 ---
 
-← 返回 [README](../README.md)
+← 返回 [README](../../README.md) · 文档导航：[docs/README.md](../README.md) · [归档索引](README.md)

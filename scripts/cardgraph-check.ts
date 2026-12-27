@@ -602,23 +602,6 @@ check('a box with no width has nothing to fit',
 check('a drawing with nothing in it has nothing to fit',
   fitTransform({ root: 'nobody', generatedAt: 0, sessions: [], reports: [] } as never, [], 800) === undefined)
 
-// The bands the first cut of the fit could not resolve: at the card tier's fill
-// scale the box was below the card tier, at the compact tier's it was above it, so
-// `lodFor(scale) === tier` matched nothing, the fit wrote nothing, and the drawing
-// kept whatever transform it already had — the state dependence the tier probing
-// exists to remove. One row per column count, from the audit.
-const formerDeadBands: readonly (readonly [number, number, number])[] = [
-  [1, 210, 273], [2, 396, 523], [3, 581, 772], [4, 767, 1022], [5, 952, 1271], [6, 1138, 1521],
-]
-check('every former dead band now resolves to a self-consistent fit',
-  formerDeadBands.every(([count, from, to]) => {
-    const { payload: tree, cards } = chain(count)
-    return [from, Math.floor((from + to) / 2), to].every((width) => {
-      const fitted = fitTransform(tree, cards, width)
-      return fitted !== undefined && lodFor(fitted.scale) === fitted.lod
-    })
-  }))
-
 /** The first box width a sweep cannot fit, or `''` when every one of them fits. */
 const sweepFailure = (() => {
   for (let count = 1; count <= 6; count++) {

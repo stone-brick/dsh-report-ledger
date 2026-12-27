@@ -362,10 +362,9 @@ const DIGEST_HEAD_BYTES = 16 * 1024;
 * How many files may be open at once during one listing.
 *
 * The per-file cost of a read is dominated by the operating system and by any
-* on-access scanner, not by the bytes: measured on Windows, 200 sequential reads
-* of the same files took ~200 ms while the same reads in flight took ~68 ms. A
+* on-access scanner, not by the bytes, and reads overlap well on Windows. The
 * bound keeps a large ledger from opening thousands of handles at once without
-* giving up that gain.
+* giving up that overlap; measurements are in docs/design.md.
 */
 const READ_CONCURRENCY = 32;
 /** How many digests are held in memory before the oldest is dropped. */
@@ -595,10 +594,11 @@ async function readReport(id) {
 *
 * A single unreadable entry is skipped rather than allowed to take the index
 * down: a directory where a file is expected, a sharing violation, a permissions
-* problem — any of them used to make the whole listing (and therefore the tools,
-* the timeline, and the deferred-delivery pump, which all list first) fail. One
-* record the ledger cannot read is a record to look at; it is not a reason to
-* stop showing the others. Parse-level damage is already skipped a layer down.
+* problem — any one of them must not make the whole listing (and therefore the
+* tools, the timeline, and the deferred-delivery pump, which all list first)
+* fail. One record the ledger cannot read is a record to look at; it is not a
+* reason to stop showing the others. Parse-level damage is already skipped a
+* layer down.
 * @returns every readable digest.
 */
 async function listReports() {

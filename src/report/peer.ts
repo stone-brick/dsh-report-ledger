@@ -5,78 +5,36 @@
  * delegated child. That is what makes it a partner rather than a subordinate: it
  * owns its own lifecycle, it is not charged against the delegation depth budget,
  * it is visible in the workspace session list, and above all it outlives the turn
- * that started it. The harness's delegation seam cannot express that
- * relationship, so the roster log records it, and the roster log is what makes
- * the peer addressable later by the agent that started it.
+ * that started it. The roster log records who started whom and is what makes a
+ * peer addressable later by its starter.
  *
- * "Visible in the workspace session list" is the part that does not happen by
- * itself. A workspace group is populated from two sources only: the one-time
- * history bootstrap, which runs when the registry is first initialized and never
- * again, and an explicit attach at session creation. A GUI-created session takes
- * the second route because it names its workspace in the create request; a peer
- * does not, because a fresh agent's creation metadata carries a `cwd` and
- * nothing else. A peer whose directory matches a registered workspace is
- * therefore NOT in that workspace's accounting, and the browser renders it under
- * the ungrouped bucket — permanently, since nothing revisits the question later.
- * {@link PeerHost.attachToWorkspace} is how this module closes that gap: the peer
- * is created first (its header is what the registry validates), then registered.
- * Registration is best-effort and reported, never fatal: a peer that exists but
- * is ungrouped is still a working partner, and refusing to create one over a
- * cosmetic bookkeeping miss would be the worse failure.
+ * A root session is born without capabilities. The host adapter composes the peer
+ * from the live starter — its model route, its composition, and its permission
+ * state — because a missing composition or route kills the peer's first turn at
+ * step 1. {@link PeerHost.attachToWorkspace} adds the peer to the workspace group
+ * that owns its directory; registration is best-effort and reported, never fatal.
+ * Inherited permission is written onto the peer's own log, so the peer keeps its
+ * own authority and a later switch in that session still wins.
  *
- * Being a root session says nothing about the CAPABILITIES it runs with, and a
- * root session is born with none: an agent published without joining a
- * composition sees the empty global layer — no preset tools and none of the
- * preset prompt sections — and an agent created without a model route cannot
- * resolve `{{model}}` during prompt assembly, so its very first turn dies at
- * step 1. Both halves are the host adapter's job, which is why
- * {@link PeerHost.createPeer} receives the starter's session id: the peer is
- * composed from the live starter (its model route, its composition, and its
- * permission state) instead of being left to resolve against nothing. Both
- * failures are also completely silent unless someone looks, which is why
- * {@link PeerHost.confirmPeer} exists: `delivered` certifies that a digest
- * reached a live agent, and must never be reported as "someone is working".
+ * Creation and conversation are separate on purpose: this module creates,
+ * records, and optionally observes the peer's first turn; the caller hands it its
+ * first task with a report, so the assignment lands in the ledger and the peer's
+ * later contributions turn that report into a thread. `delivered` certifies only
+ * that a digest reached a live agent — never that a turn opened or is working.
+ * {@link PeerHost.confirmPeer} observes the first turn so those two facts stay
+ * distinct.
  *
- * The permission half deserves its own sentence because it is the one a reader
- * is most likely to assume: a peer pinned to the deployment default instead of
- * its starter's state looks perfectly healthy in every other field, and shows up
- * only as an approval prompt in a session nobody is watching. Inheriting it is
- * not the same as widening it — the state is written onto the peer's own log, so
- * the peer keeps its own authority, the user can read where it came from, and a
- * later switch in that session still wins.
+ * The peer budget is a lifetime quota recorded in the roster, not a concurrency
+ * limit; peers that left or died still hold their slot. **Waking is the half the
+ * delivery path cannot supply.** The ledger's mailbox is durable precisely
+ * because it is passive: a `steer` to a session this process is not holding has
+ * nowhere to go. {@link PeerService.wake} resumes the session through the host,
+ * and then the ordinary flush delivers what was already owed. Its authority is
+ * the starter alone, it spends no peer budget on a session that already holds
+ * its slot, and it refuses when nothing is owed.
  *
- * Creation and conversation are kept separate on purpose: this module only
- * creates, records, and (optionally) observes the peer's first turn. Handing the
- * peer its first task is the caller's job, and the caller does it with a report —
- * so the assignment lands in the ledger, the peer is woken by the delivery, and
- * the peer's later contributions turn that one report into the conversation
- * thread.
- *
- * The budget is a lifetime quota, not a concurrency limit: {@link
- * DEFAULT_MAX_PEERS} bounds how many peers one session may ever start, and the
- * roster log is the count. A peer that is no longer resident — or that died on
- * its first turn — still holds its slot exactly as its log line says, and there
- * is no retire tool. Recovering a slot is therefore a deliberate human act: back
- * up `$DSH_HOME/report-ledger/peers.jsonl`, delete the lines of peers that are
- * truly finished, and the budget is available again.
- *
- * **Waking is the half the delivery path cannot supply.** The ledger's mailbox is
- * durable precisely because it is passive: a `steer` to a session this process is
- * not holding has nowhere to go, so a peer that finished its turn and went absent
- * is unreachable through the ledger until something loads it again. Nothing about
- * the hand-off machinery can do that — which is why {@link PeerService.wake}
- * exists, and why it belongs here rather than in the delivery module: it resumes
- * the session through the host, and then the ordinary flush delivers what was
- * already owed.
- *
- * Its authority is the narrowest one that is still useful: the session that
- * started the peer, and nobody else. Resuming is closer to creating than to
- * messaging — the agent comes back running with the authority recorded on its own
- * log — so the rule follows `peer_start`'s authority story (the caller started it,
- * so the caller may bring it back) rather than `report_send`'s open-door one. A
- * wake spends no peer budget: it loads a session that already exists and already
- * holds its slot, and making "reuse the peer you have" the expensive option would
- * reverse the budget's whole purpose.
+ * Design rationale, failure history, and the manual slot-recovery procedure live
+ * in docs/peers.md.
  *
  * @module dsh-report-ledger/report/peer
  */
