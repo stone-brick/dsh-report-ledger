@@ -110,7 +110,7 @@
 
 三个端点都是 GET、只读、无写入面（所有变更仍只走模型工具，那是唯一会记录跳的路径）。
 
-**第一层是 DSH 宿主的路由准入。** 自 0.2.10 起，三条路由在 `ctx.webServer.register` 中都显式声明 `auth: 'required'`，包清单的 `engines.dsh` 同时声明 `>=0.2.3 <0.4.0`。DSH 0.2.3 起的 WebServer 执行 `WebRoute.auth`，由 Connection 先验明会话凭据并检查请求来源；未认证的请求在进入 handler 之前就被宿主拒绝，不会再返回账本数据。范围下界同时排除了会忽略 `auth` 的 0.2.2 及更早宿主，避免安装后在不知情的情况下退回匿名访问。浏览器半的 `fetch` 使用 `credentials: 'same-origin'`，沿用用户已登录 DSH Web 的会话，不要求用户另配 token。
+**第一层是 DSH 宿主的路由准入。** 自 0.2.10 起，三条路由在 `ctx.webServer.register` 中都显式声明 `auth: 'required'`；当前清单的 `engines.dsh` 为 `>=0.2.3 <0.5.0`。DSH 0.2.3 起的 WebServer 执行 `WebRoute.auth`，由 Connection 先验明会话凭据并检查请求来源；未认证的请求在进入 handler 之前就被宿主拒绝，不会再返回账本数据。范围下界同时排除了会忽略 `auth` 的 0.2.2 及更早宿主，避免安装后在不知情的情况下退回匿名访问。浏览器半的 `fetch` 使用 `credentials: 'same-origin'`，沿用用户已登录 DSH Web 的会话，不要求用户另配 token。
 
 **第二层是插件自己的防御性守卫。** 即使请求已到 handler，仍要求：**TCP 对端必须是 loopback** + **`Host` 必须解析为自身且是 loopback 主机名** + **浏览器同源标记一致**。第二项挡掉 DNS rebinding 拼法（`localhost.attacker.tld`）与非规范权威（默认端口 `127.0.0.1:80` 解析后会消失，故不相等）。
 

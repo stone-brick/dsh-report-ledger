@@ -108,7 +108,7 @@ package.json 里声明**的包：本机靠 `node_modules/@deepseek-ai` 的 junct
 
 ## 兼容性与依赖契约
 
-> **当前支持范围（0.2.10 起）：DSH `>=0.2.3 <0.4.0`。** 下界是宿主开始执行 `WebRoute.auth` 的版本线；三条只读路由全部要求宿主认证。下面关于 0.2.0-rc.2 至 0.2.2 的记录是当时版本的实测历史，只适用于 ≤0.2.9 的旧发行版，不再构成当前兼容承诺。
+> **当前支持范围（0.3.0 起）：DSH `>=0.2.3 <0.5.0`。** 下界是宿主开始执行 `WebRoute.auth` 的版本线；三条只读路由全部要求宿主认证。下面关于 0.2.0-rc.2 至 0.2.2 及其他 rc 的记录是当时版本的实测历史，不再单独构成当前兼容承诺。0.3.0 的 `dshReleases` 记录了最近实测的 rc 版本；0.4 正式版发布后仍应复测再宣布对应稳定版。
 
 - **DSH 0.2.0-rc.2 对齐**：构建产物与该版本的平台模块表逐条比对一致，类型检查、构建与全部确定性断言均通过（套数与数量以命令输出为准）。0.1.5-rc.3 已不再支持：那个 shell 的图标导出带画板尺寸后缀（如 `IconCopyOutline16`），0.2.0 改成尺寸中立的 `…Regular` / `…Medium` 成对导出，尺寸交给 `size` prop。
 - **DSH 0.2.1 线已实测（rc.2 / rc.3 / rc.4，两半都测）**：每个版本都在隔离 prefix（`npm i @deepseek-ai/dsh@<ver> --prefix <scratch>`）+ 隔离 `DSH_HOME` + 从模板生成的 `headless` 与 `web` 两个 profile 里跑。
@@ -146,6 +146,9 @@ package.json 里声明**的包：本机靠 `node_modules/@deepseek-ai` 的 junct
 - **DSH 0.2.10：接入宿主 HTTP 路由准入（2026-12-22）**：三条只读路由由 `auth: 'anonymous'` 改为 `auth: 'required'`；`package.json` 的 `engines.dsh` 声明 `>=0.2.3 <0.4.0`，`dsh.compatibility.dsh` 同步，`dshReleases` 只保留当前范围内已实测的 `0.3.0-rc.3` / `0.3.0-rc.4`。这样由宿主在进入 handler 前认证并执行来源围栏，同时让忽略 `auth` 的旧宿主在安装/启用时被引擎范围拒绝，不再出现“装了但匿名暴露”的静默降级。下界依据宿主路由准入契约及上游市场迁移指南；本次实机使用 rc.4 官方包层，未另装 0.2.3 稳定版复测。
   - `pnpm check` 全绿：`pnpm test` 19 套 1352 项 + `pnpm test:tools` 289 项（工作区套件新增“三条路由都声明显式 required”和“manifest 的引擎下界”两项回归），typecheck 对照 0.3.0-rc.4；`pnpm build` 后 `lib/index.js` 的三处注册均为 `auth: "required"`，发布边界 32/32 通过。
   - 隔离实机：在全新临时 `DSH_HOME` 用 `--from-default-profile web` 建 profile，从本地打出的 `dsh-report-ledger-0.2.10.tgz` 安装成功，`--dump-config` 含 `report-ledger` 行。启动 `127.0.0.1:3199` 的隔离 web 实例后，不带凭据直连 `timeline` / `report` / `worktrees` **全部由宿主返回 401 `unauthorized` 且 `Cache-Control: no-store`**；用启动 URL 的 token 完成 303 登录后携带同一会话 cookie，`timeline?scope=all` 与 `worktrees` 返回 200 及插件的 `{ok:true}` 信封，`report?id=R-0001` 到达 handler 后返回 404 `unknown-report`；带有效 cookie 但 `Origin: http://evil.example` 的跨源请求返回 403 `forbidden`。
+- **DSH 0.4.0-rc.1 已实测（2026-12-28）**：用 rc.1 官方包层作为检出依赖层，`pnpm test` 19 套 1316 项与 `pnpm test:tools` 4 套 311 项全部通过，`pnpm typecheck`、`pnpm build`、发布边界 32/32 全部通过。升级指南中命中本插件面的两项是 `workspace-environment`（`Workspace.path` / `status()` 移除）和类型侧的 `MessageSourceMap` 声明入口迁移；生产源码不读取前者、也不做包根模块扩充。手动探针 `scripts/registry-attach-probe.ts` 改用 `registry.environments.mainDirectory(defaultEnvironmentId)` 读取主目录；`attachToWorkspace` 继续使用仍存在的 `resolveByPath` / `attachSession` / `title`，行为保持不变。`engines.dsh` 与 `dsh.compatibility.dsh` 放宽到 `>=0.2.3 <0.5.0`，`dshReleases` 补 `0.3.0-rc.5` 与 `0.4.0-rc.1`。
+  - 隔离实测使用临时 `DSH_HOME`：从本地打出的 tarball 安装 0.3.0 到 rc.1 headless profile，真实模型成功调用 `report_list` 和 `team_task_list`；另在隔离 web profile 确认三条账本只读路由的宿主认证与认证后的读取。升级后仍运行 0.2.8 的当前 desktop 中，Report 视图和画布槽位 occupant 均为 active；这不是新版的浏览器交互回归。
+  - 兼容边界：0.4 的 Workspace 支持一个工作区拥有多个目录；当前同伴挂载仍用 `resolveByPath(cwd)` 找默认环境主目录，非主目录或共享主目录的归属语义尚无实测覆盖，后续可单独收敛，不改变账本行为。
 - **宿主半的运行时外部依赖有三条**：`@deepseek-ai/dsh-tools` 与 `@deepseek-ai/dsh-workspace`（都由 profile 提供，**不在 package.json 里声明**），以及 `yaml`（声明在 `dependencies` 里，由包管理器安装；front matter 的 YAML 编解码用它）。`lib/` 随源码提交，固定 Commit 里就带着可运行的构建产物。
 - **浏览器半 require** `react`、`react/jsx-runtime` 与 `@deepseek-ai/dsh-client-ui-primitives`（面板里的按钮、芯片、悬停、状态点、输入框与正文渲染全部用它，与内置的 Chat / 轨迹视图同一套），其余全部内联。宿主半在 headless profile 里同样可用（没有 web server 时只是少了那三个只读端点）。
 - ⚠️ 于是浏览器半多了一条硬依赖：**shell 的冻结模块表里必须有 `dsh-client-ui-primitives`**。它自带的对话视图就依赖它，所以缺了它意味着那个 shell 本身已经坏了；真缺的话失败模式是「汇报标签页不出现」而不是整个 GUI 崩。

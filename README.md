@@ -40,7 +40,7 @@
 
 ## 安装与入口
 
-运行要求：**DSH ≥ 0.2.3 且 < 0.4.0，Node.js ≥ 20**。
+运行要求：**DSH ≥ 0.2.3 且 < 0.5.0，Node.js ≥ 20**。
 
 ```sh
 dsh plugin --profile web add dsh-report-ledger
@@ -69,7 +69,7 @@ dsh plugin --profile web remove dsh-report-ledger
 
 **要求与边界**
 
-- 要求 **DSH ≥ 0.2.3 且 < 0.4.0**（`0.3.0-rc.3`、`0.3.0-rc.4` 已实测，见 [兼容性](docs/dev-build.md#兼容性与依赖契约)）。0.2.2 及更早不再支持：那些宿主忽略路由的 `auth` 声明，HTTP 只读端点会失去宿主准入。运行产物要求 Node ≥ 20。
+- 要求 **DSH ≥ 0.2.3 且 < 0.5.0**（`0.3.0-rc.3`、`0.3.0-rc.4`、`0.3.0-rc.5`、`0.4.0-rc.1` 已实测，见 [兼容性](docs/dev-build.md#兼容性与依赖契约)）。0.2.2 及更早不再支持：那些宿主忽略路由的 `auth` 声明，HTTP 只读端点会失去宿主准入。运行产物要求 Node ≥ 20。
 - 账本是**本机文件**：`$DSH_HOME/report-ledger/`（可用 `DSH_REPORT_LEDGER_ROOT` 覆盖），不上传任何地方。
 - 浏览器读数据走三个 **GET 只读端点**：全部声明 `auth: 'required'`，由 DSH 宿主在进入 handler 前要求已认证的宿主 Peer；插件守卫仍只放行 loopback。所有写操作仍然只经模型工具，那是唯一会记录跳的路径。
 - `peer_start` 是**发布部署里**唯一会新增活代理的能力，受 `maxPeersPerAgent`（默认 8）约束，每次创建都记进名册日志；开发者模式另有 `dev_agent_start`（只在检出里，同样走这笔额度）。`peer_wake` 只加载**已有**会话，既不新增也不占名额，而且只有开启者能唤。
@@ -81,7 +81,7 @@ dsh plugin --profile web remove dsh-report-ledger
 
 ```sh
 # 预构建产物，不需要构建工具链
-dsh plugin --profile web add https://gitee.com/stone_zhan/dsh-report-ledger/releases/download/v0.2.10/dsh-report-ledger-0.2.10.tgz
+dsh plugin --profile web add https://gitee.com/stone_zhan/dsh-report-ledger/releases/download/v0.3.0/dsh-report-ledger-0.3.0.tgz
 # 或直接从 Gitee 安装（预构建产物，安装时不构建）
 dsh plugin --profile web add git+https://gitee.com/stone_zhan/dsh-report-ledger.git
 ```
@@ -94,7 +94,7 @@ GitHub 每次推送后由 `.github/workflows/mirror-to-gitee.yml` 自动镜像�
 
 **dsh-report-ledger** is a persistent collaboration ledger for long-running work across DSH agents. It reduces dropped hand-offs, mistaken status assumptions, and context loss: the front matter digest enters the model's context, the complete report body stays on disk and is read on demand, and every operation is appended to an auditable transfer path. Delivery, reading, acknowledgement, co-authorship, amendment, closure, and handoff remain distinguishable after sessions restart, contexts compact, or agents leave.
 
-The ledger lives in `$DSH_HOME/report-ledger/` and nothing leaves the machine. The host half works in any profile; the web profile additionally provides a **Reports** tab and a topological report canvas in the right sidebar. Requires DSH ≥ 0.2.3 and < 0.4.0 (0.3.0-rc.3 and 0.3.0-rc.4 tested); earlier releases are rejected because they ignore route authentication, which would leave the read endpoints without host admission.
+The ledger lives in `$DSH_HOME/report-ledger/` and nothing leaves the machine. The host half works in any profile; the web profile additionally provides a **Reports** tab and a topological report canvas in the right sidebar. Requires DSH ≥ 0.2.3 and < 0.5.0 (0.3.0-rc.3 through 0.4.0-rc.1 tested); earlier releases are rejected because they ignore route authentication, which would leave the read endpoints without host admission.
 
 ```sh
 dsh plugin --profile web add dsh-report-ledger   # install + register the bundle layer

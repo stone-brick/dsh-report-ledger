@@ -45,7 +45,7 @@ json_has_asset() {
 release="$("${CURL[@]}" "${api}/releases/tags/${tag}?access_token=${GITEE_TOKEN}")"
 if [[ "$release" == "null" || -z "$release" ]]; then
   body="$(cat <<EOF
-DSH 插件：把「汇报」做成代理之间的一等交互原语——可追溯的传递路径账本、回执/结案/修正，以及一个会话时间线与卡片画布标签页。
+DSH 插件：面向多代理长期协作的可追溯本地账本——持久化交接、回执/结案/修正，以及与原生 Agent Teams 协作的轻量模式。
 
 ## 安装（三选一）
 
@@ -71,7 +71,7 @@ dsh plugin --profile web add dsh-report-ledger
 
 ## 要求
 
-- DSH ≥ 0.2.3 且 < 0.4.0（0.3.0-rc.3 / rc.4 实测）；0.2.2 及更早会忽略路由认证，已不再支持
+- DSH ≥ 0.2.3 且 < 0.5.0（0.3.0-rc.3 至 0.4.0-rc.1 实测）；0.2.2 及更早会忽略路由认证，已不再支持
 - 账本落在 \`\$DSH_HOME/report-ledger/\`，是本机文件，不上传任何地方
 - 浏览器半在会话头部新增一个「汇报」标签页，右栏另有「汇报画布」标签页
 - 发布说明与完整文档见仓库 README

@@ -27,7 +27,7 @@ npm publish         # ⚠ 本机 registry 若是镜像站，必须显式 --regis
 | `dsh.bundle.patch` 指向该 patch | `./cordis.patch.yml` |
 | `version` 已递增 | npm 不允许覆盖已发布版本 |
 
-发布后**在干净环境里验证**。当前版本要求 DSH `>=0.2.3 <0.4.0`，支持范围与最近实测见[兼容性与依赖契约](dev-build.md#兼容性与依赖契约)；文中更早的 rc 实测只属于历史版本。每次发布仍按下面两步再验一次：
+发布后**在干净环境里验证**。当前版本要求 DSH `>=0.2.3 <0.5.0`，支持范围与最近实测见[兼容性与依赖契约](dev-build.md#兼容性与依赖契约)；文中更早的 rc 实测只属于历史版本。每次发布仍按下面两步再验一次：
 
 ```sh
 dsh plugin --profile demo add dsh-report-ledger@<版本>   # 空 DSH_HOME 里；写明确版本，避开解析滞后

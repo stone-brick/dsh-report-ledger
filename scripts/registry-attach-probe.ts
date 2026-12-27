@@ -6,13 +6,12 @@ export {}
 /**
  * Does the REAL workspace registry accept the exact attach this plugin performs?
  *
- * `workspace-check.ts` pins the host adapter against a fake registry, and a fake
- * cannot answer this: the answer lives in the registry's own validation rule.
- * `attachSession` reads the session's durable header, canonicalizes its `cwd`, and
- * refuses unless that canonical path equals the workspace's recorded path. Had the
- * plugin passed the caller's spelling of the directory straight through, every
- * registration would come back `failed` and peers would stay ungrouped — the bug
- * this feature fixes, still intact behind a green unit test.
+ * `workspace-check.ts` pins the host adapter against a fake registry; this probe
+ * uses the real storage and workspace stack. The plugin looks up a workspace by
+ * directory and attaches a newly created peer by Session id. Since DSH 0.4 a
+ * workspace owns an environment of directories rather than one `path` field, so
+ * the probe reads the main directory through the environment store and checks
+ * that the canonical path still resolves and the attachment commits.
  *
  * So this probe mounts the real storage stack and the real registry over a COPY of
  * a real `workspace.json` (an isolated DSH_HOME, so the machine's own file is never
@@ -21,7 +20,7 @@ export {}
  *  1. the registry must see the copied workspaces at all — proof that the backend
  *     route and the domain wiring are the ones a deployment uses;
  *  2. a caller-spelled, deliberately NON-canonical form of a real workspace path
- *     must resolve — proof that no string comparison slipped in;
+ *     must resolve after normalization by the adapter;
  *  3. a real session log of that workspace must be attachable, and the live
  *     registry object must account it afterwards — proof that the write commits.
  *
@@ -35,7 +34,7 @@ import { Storage } from '@deepseek-ai/dsh-storage'
 import * as StorageJson from '@deepseek-ai/dsh-storage-json'
 import * as StorageDomain from '@deepseek-ai/dsh-storage-domain'
 import { apply as applyPersistence } from '@deepseek-ai/dsh-session-persistence-jsonl'
-import { realpathNormalize, WorkspaceRegistry } from '@deepseek-ai/dsh-workspace'
+import { realpathNormalize, WorkspaceRegistry, type Workspace } from '@deepseek-ai/dsh-workspace'
 import { buildPeerHost } from '../src/index.ts'
 
 const home = process.env.DSH_HOME
@@ -77,8 +76,11 @@ const checks: [string, boolean, string][] = []
 const check = (label: string, ok: boolean, detail = ''): void => { checks.push([label, ok, detail]) }
 
 const listed = registry.list()
+/** The main directory of a workspace's default environment (DSH 0.4+). */
+const mainDirectory = (workspace: Workspace): string =>
+  registry.environments.mainDirectory(workspace.defaultEnvironmentId)
 console.log(`workspaces seen: ${listed.length}`)
-for (const item of listed) console.log(`  ${item.path}  sessions=${item.sessionIds.length}`)
+for (const item of listed) console.log(`  ${mainDirectory(item)}  sessions=${item.sessionIds.length}`)
 
 const canonical = await realpathNormalize(workspacePath)
 // The caller's spelling, deliberately wrong in the two ways a naive comparison
@@ -86,8 +88,9 @@ const canonical = await realpathNormalize(workspacePath)
 const misspelled = `${canonical.toUpperCase()}${process.platform === 'win32' ? '\\' : '/'}`
 
 const found = await registry.resolveByPath(canonical)
-check('the registry resolves a workspace it loaded from the copied file', found !== undefined, String(found?.path))
-check('the resolved path is the canonical one', found?.path === canonical, `${String(found?.path)} vs ${canonical}`)
+const foundDirectory = found === undefined ? undefined : mainDirectory(found)
+check('the registry resolves a workspace it loaded from the copied file', found !== undefined, String(foundDirectory))
+check('the resolved path is the canonical one', foundDirectory === canonical, `${String(foundDirectory)} vs ${canonical}`)
 
 const host = buildPeerHost(
   {
@@ -116,4 +119,3 @@ for (const [label, ok, detail] of checks) {
 console.log('')
 console.log(`${checks.length - failed}/${checks.length} checks passed`)
 process.exit(failed === 0 ? 0 : 1)
-

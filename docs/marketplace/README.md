@@ -1,6 +1,6 @@
 # 社区市场上架材料
 
-本目录是 `dsh-report-ledger` 投稿到两个社区目录的定稿元数据、投稿条目与维护记录。**状态截至 2026-12-24：awesome-dsh-plugin 已收录，路由准入披露已由维护者复核并移除；聚焦长期协作可靠性的商城文案更新 PR #26095 等待复核。dsh-plugin.shop 的 #131 仍为 OPEN，已更新到 0.2.10 且文案已刷新，等待维护者放行工作流与审核。** 本目录不随 npm 包发布（`package.json` 的 `files` 白名单不含 `docs/`）。
+本目录是 `dsh-report-ledger` 投稿到两个社区目录的定稿元数据、投稿条目与维护记录。**仓库当前发布版本为 `0.3.0`；以下社区投稿状态快照截至 2026-12-24：awesome-dsh-plugin 已收录，路由准入披露已由维护者复核并移除；聚焦长期协作可靠性的商城文案更新 PR #26095 等待复核。dsh-plugin.shop 的 #131 仍为 OPEN，已更新到 0.2.10 且文案已刷新，等待维护者放行工作流与审核。** 商城目录的更新不等同于本次 npm/GitHub 发布；本目录不随 npm 包发布（`package.json` 的 `files` 白名单不含 `docs/`）。
 
 ## 当前状态
 
@@ -21,6 +21,7 @@
 - **2026-12-22（UTC）— 路由准入披露移除已合并**：[PR #25436](https://github.com/awesome-dsh-plugin/awesome-dsh-plugin/pull/25436) 已合并（`16:42:45Z`）；维护者 `fkysly` 在合并后复核确认插件已显式 `auth: 'required'` 且 `engines.dsh` 已限制 `>=0.2.3`，同意移除披露备注。上游目标条目已回读确认不含披露句。
 - **2026-12-22 — README 对外定位更新**：插件主分支提交 `d018400` 重写 README 首屏，将叙事从“交互原语与功能列表”改为“多代理长期协作账本”，聚焦减少交接遗漏、状态误判与上下文断裂；架构、工具、配置与限制等深层内容保持不变。
 - **2026-12-24 — 刷新商城文案**：仓库内定稿提交 `37fdd391`，仅更新 awesome YAML 的英、中文 `description` 与店铺 JSON 的 `description`、`longDescription`；仍指向已发布的 `0.2.10`，未改版本、安装源、分类、标签或作者。店铺既有 PR #131 追加提交 `0c2ba15`（第三个提交），并在 PR 说明中补充新文案与验证信息。awesome 新开 [PR #26095](https://github.com/awesome-dsh-plugin/awesome-dsh-plugin/pull/26095)，来源 `stone-brick:update/stone-brick-dsh-report-ledger-copy`，提交 `3600fb2f`，只替换自己条目的两行描述；开 PR 时 `check` 为 in progress，尚无最终结论。店铺远程 `validate` 对首次贡献者仍为 `action_required`，本地上游校验通过 55 个 curated 条目。
+- **2026-12-28 — 发布 0.3.0**：合入 Agent Teams 伴随模式、`occasional` 轻量预设与 DSH 0.4.0-rc.1 兼容；支持范围更新为 `>=0.2.3 <0.5.0`。仓库内店铺 JSON 同步到 `0.3.0`，仅作后续更新上游 PR 的定稿材料，不表示上游商城已审核通过或 PR 已推送本次更新。
 
 下一次推进：关注 [#26095](https://github.com/awesome-dsh-plugin/awesome-dsh-plugin/pull/26095) 的检查、维护者复核与合并，以及 [#131](https://github.com/losebird/dsh-plugin-market/pull/131) 的维护者放行与合并；合并后在对应站点确认新文案生效。不要为同一插件重复开新 PR。
 
@@ -38,15 +39,15 @@
 
 文案依据仓库 README 与 `package.json`；主线是**减少长期多代理协作中的交接遗漏、状态误判与上下文断裂**。不要加入“最强”“唯一”“零风险”“保证不出错”等无法由代码核实的表述，也不要宣称做过独立安全审计；明确写出的边界（不能替代代理判断、投递为 at-least-once、单进程写入假设等）不得在营销改写时删除。
 
-## 当前项目状态（2026-12-24）
+## 当前项目状态（2026-12-28）
 
-- GitHub 默认分支 README 已采用长期协作可靠性定位（`d018400`）；商城短描述与详情文案据此同步，不引入未发布的功能或安全承诺。
+- GitHub 默认分支 README 保持长期协作可靠性定位，并补入已发布的 Agent Teams 伴随模式和 `occasional` 轻量预设；商城短描述与详情文案据此同步，不引入未发布的功能或安全承诺。
 
 - GitHub 仓库公开、非 fork、未归档；创建于 2026-09-24，早已超过 awesome 的“满 1 天”门槛；保留 `dsh-plugin` topic。
-- [package.json](../../package.json) 为 `0.2.10`，同时声明 `dsh.bundle.patch`（`./cordis.patch.yml`）与 `dsh.client`（`web`）；`lib/index.js`、`lib/client.js` 等预构建产物已提交进 Git。dsh-plugin.shop 的一键安装判据以 `dsh.bundle.patch` 为准，本包满足。
-- **路由准入修复**：`src/index.ts` 的三条只读路由都注册为 `auth: 'required'`；`engines.dsh` 与 `dsh.compatibility.dsh` 均为 `>=0.2.3 <0.4.0`。0.2.2 及更早会忽略 `WebRoute.auth`，现由引擎范围在安装/启用阶段拒绝，避免静默匿名暴露。插件自身的 loopback、规范 Host、同源守卫仍保留为第二层。
-- npm `latest` 为 `0.2.10`；发布包含 `engines.dsh` 范围，`lib/index.js` 有三处 `auth: "required"`、没有 `auth: "anonymous"`；包 tarball 可下载。
-- GitHub Release `v0.2.10` 已发布，附件 `dsh-report-ledger-0.2.10.tgz` 可下载，内容与可信发布工作流的打包产物一致。
+- [package.json](../../package.json) 为 `0.3.0`，同时声明 `dsh.bundle.patch`（`./cordis.patch.yml`）与 `dsh.client`（`web`）；`lib/index.js`、`lib/client.js` 等预构建产物已提交进 Git。dsh-plugin.shop 的一键安装判据以 `dsh.bundle.patch` 为准，本包满足。
+- **路由准入与 0.4 兼容**：`src/index.ts` 的三条只读路由都注册为 `auth: 'required'`；`engines.dsh` 与 `dsh.compatibility.dsh` 均为 `>=0.2.3 <0.5.0`，最近实测为 `0.4.0-rc.1`。0.2.2 及更早会忽略 `WebRoute.auth`，现由引擎范围在安装/启用阶段拒绝，避免静默匿名暴露。插件自身的 loopback、规范 Host、同源守卫仍保留为第二层。
+- npm `latest` 为 `0.3.0`；发布包含 `engines.dsh` 范围，`lib/index.js` 有三处 `auth: "required"`、没有 `auth: "anonymous"`；包 tarball 可下载。
+- GitHub Release `v0.3.0` 已发布，附件 `dsh-report-ledger-0.3.0.tgz` 可下载，内容与可信发布工作流的打包产物一致。
 
 ## 维护要点
 
@@ -65,7 +66,7 @@
 
 1. 目录条目是 `registry/curated/<id>.json`；网站“上传插件”只生成 JSON 并打开 GitHub 新建文件页，不接收包文件，也不需要网站后端凭据。
 2. 当前表单没有分类输入框；本目录 JSON 已定稿 `category: "agent"` 与 `source: "curated"`，适合直接 PR。`tags` 6 个，低于上限 8。
-3. `spec` 用已发布的 npm 包名 `dsh-report-ledger`；替代方案是固定版本附件 `https://github.com/stone-brick/dsh-report-ledger/releases/download/v0.2.10/dsh-report-ledger-0.2.10.tgz`（二选一；tgz 时版本写 `v0.2.10`）。
+3. `spec` 用已发布的 npm 包名 `dsh-report-ledger`；替代方案是固定版本附件 `https://github.com/stone-brick/dsh-report-ledger/releases/download/v0.3.0/dsh-report-ledger-0.3.0.tgz`（二选一；tgz 时版本写 `v0.3.0`）。
 4. 合并后按其文档，站点实时 overlay `registry/curated/`，数秒内可展示；`all.json` 由快速合并任务更新。自动采集不等同于 curated 收录，要进入人工上架目录仍走此 PR。
 5. 发布新版本时更新 JSON 的 `version` 并续推同一 PR 分支；`version` 虽非校验必填项，应保持与实际发布一致。
 
