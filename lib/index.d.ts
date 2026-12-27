@@ -1,5 +1,23 @@
 import { Context } from "@deepseek-ai/cordis";
 
+//#region src/report/footprint.d.ts
+/**
+ * Deployment footprint: how much of the report surface this profile pays for
+ * by default.
+ *
+ * This is deliberately a deployment setting, not a per-tree Team setting.
+ * Agent Teams changes which coordination tool a session should reach for; it
+ * does not change which definitions the host has registered in a plugin scope.
+ * `occasional` is the explicit low-frequency alternative for deployments that
+ * do not want to enable Agent Teams at all.
+ *
+ * @module dsh-report-ledger/report/footprint
+ */
+/** Supported deployment footprints. */
+declare const FOOTPRINTS: readonly ["full", "occasional"];
+/** The deployment footprint selected by the plugin row. */
+type Footprint = (typeof FOOTPRINTS)[number];
+//#endregion
 //#region src/report/worktree.d.ts
 /**
  * Where a repository lives, and where ledger-allocated worktrees for it belong.
@@ -1581,6 +1599,17 @@ interface Config {
    * Set false to keep prompts untouched.
    */
   announceToAgent?: boolean;
+  /**
+   * Model-facing tool footprint for this deployment.
+   *
+   * `full` (default) preserves the complete ledger and peer tool surface.
+   * `occasional` registers only the seven basic report tools and serves a
+   * compact standalone protocol when Agent Teams is off. It is meant for
+   * deployments that rarely use more than one agent and works without enabling
+   * Agent Teams. The on-disk format, delivery and read-only browser views are
+   * the same under both footprints.
+   */
+  footprint?: Footprint;
   /**
    * Cap on independent peer sessions one session may start. Peer creation is the
    * one capability here that adds live agents rather than records, so it is

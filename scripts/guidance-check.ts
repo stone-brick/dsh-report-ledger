@@ -24,6 +24,7 @@ const {
   roleOf,
   parentOf,
 } = await import('../src/report/guidance.ts')
+const { OCCASIONAL_TOOLS, resolveFootprint } = await import('../src/report/footprint.ts')
 
 const checks: [string, boolean, string][] = []
 const check = (label: string, ok: boolean, detail = ''): void => { checks.push([label, ok, detail]) }
@@ -214,6 +215,94 @@ check('the shared contract is a prefix of the delegated text', childText.startsW
 
 // ---- no templating or coercion leaks -------------------------------------
 for (const [label, text] of [['protocol', PROTOCOL], ['root partnership', rootText], ['child partnership', childText]] as [string, string][]) {
+  check(`${label} has no unresolved placeholder`, !text.includes('{{'))
+  check(`${label} has no coerced undefined`, !text.includes('undefined'))
+}
+
+// ---- deployment footprints ------------------------------------------------
+const occasionalProtocol = protocolText(false, { footprint: 'occasional' })
+const occasionalRoot = partnershipText(root, { footprint: 'occasional' })
+const occasionalChild = partnershipText(child, { footprint: 'occasional' })
+const occasionalOrphan = partnershipText(orphanChild, { footprint: 'occasional' })
+const occasionalTools = new Set<string>(OCCASIONAL_TOOLS)
+const ledgerNames = (text: string): string[] => [...new Set(text.match(/(?:report|peer)_[a-z_]+/g) ?? [])]
+
+check('an omitted footprint stays full', resolveFootprint(undefined) === 'full')
+check('full and occasional are both accepted', resolveFootprint('full') === 'full' && resolveFootprint('occasional') === 'occasional')
+check('an unknown footprint is refused', (() => {
+  try { resolveFootprint('minimal'); return false } catch { return true }
+})())
+check('occasional with worktrees is refused explicitly', (() => {
+  try { resolveFootprint('occasional', true); return false } catch (error) {
+    return error instanceof Error && error.message.includes('worktree')
+  }
+})())
+check('a non-occasional footprint never changes the existing protocol',
+  protocolText(false) === protocolText(false, { footprint: 'full' }))
+check('the occasional protocol is a distinct compact text', occasionalProtocol !== protocolText(false))
+check('the occasional protocol names only tools it registers',
+  ledgerNames(occasionalProtocol).every((name) => occasionalTools.has(name)), ledgerNames(occasionalProtocol).join(','))
+check('the occasional protocol is less than half the full protocol',
+  occasionalProtocol.length * 2 < protocolText(false).length,
+  `${occasionalProtocol.length}/${protocolText(false).length}`)
+check('the occasional protocol keeps the one-shot subagent boundary',
+  occasionalProtocol.includes('`subagent`') && occasionalProtocol.includes('不建账'))
+check('the occasional protocol keeps the arriving-digest read rule',
+  occasionalProtocol.includes('`report_read`') && occasionalProtocol.includes('不要只看摘要'))
+check('the occasional protocol separates receipt from conclusion', occasionalProtocol.includes('回执不是结案'))
+check('the occasional protocol keeps the offline delivery rule', occasionalProtocol.includes('收件方不在线不是错误'))
+check('the occasional protocol does not advertise peer creation or worktrees',
+  !occasionalProtocol.includes('peer_start') && !occasionalProtocol.includes('report_lease'))
+check('the occasional root contract omits the delegated branch', !occasionalRoot.includes(DELEGATED_HEADING))
+check('the occasional child contract keeps only the basic tool names',
+  ledgerNames(occasionalChild).every((name) => occasionalTools.has(name)), ledgerNames(occasionalChild).join(','))
+check('the occasional child still gets its parent id', occasionalChild.includes('session-parent'))
+check('the occasional orphan still gets a parent pointer', occasionalOrphan.includes('父会话 id 见你的运行上下文'))
+
+// ---- native Agent Teams companion mode -----------------------------------
+const teamProtocol = protocolText(false, { teams: true })
+const teamRoot = partnershipText(root, { teams: true })
+const teamChild = partnershipText(child, { teams: true })
+const teamOrphan = partnershipText(orphanChild, { teams: true })
+
+check('Team mode selects a compact companion protocol', teamProtocol.length * 2 < protocolText(false).length,
+  `${teamProtocol.length}/${protocolText(false).length}`)
+check('Team guidance hands in-tree tasks to native team_task_*',
+  teamProtocol.includes('`team_task_*`') && teamProtocol.includes('不要把普通子任务改写成账本汇报'))
+check('Team guidance keeps cross-tree and durable work in the ledger',
+  teamProtocol.includes('跨树或独立会话') && teamProtocol.includes('`report_author`') && teamProtocol.includes('`report_send`'))
+check('Team guidance still says to read a digest before acting',
+  teamProtocol.includes('`report_read`') && teamProtocol.includes('先 `report_read` 正文'))
+check('Team guidance separates native completion from ledger conclusion',
+  teamProtocol.includes('原生任务 completed 不等于账本结案') && teamProtocol.includes('账本结案也不改变原生任务'))
+check('Team guidance mentions no tool the occasional footprint hides',
+  ledgerNames(teamProtocol).every((name) => occasionalTools.has(name)), ledgerNames(teamProtocol).join(','))
+check('Team partnership is the same for root and child until the child branch',
+  teamChild.startsWith(teamRoot))
+check('the native Team root gets no delegated heading', !teamRoot.includes(DELEGATED_HEADING))
+check('the native Team child gets the dedicated delegated branch', teamChild.includes(DELEGATED_HEADING))
+check('the old proactive-ledger-report instruction is removed for Team children',
+  !teamChild.includes('主动汇报，不要默默结束'))
+check('a Team child is told not to open a report for an ordinary subtask',
+  teamChild.includes('不要为普通子任务主动建账'))
+check('a Team child still gets its parent id for a genuine ledger hand-off',
+  teamChild.includes('session-parent') && teamChild.includes('report_send'))
+check('a Team child without a parent degrades to the same ledger pointer',
+  teamOrphan.includes('父会话 id 见你的运行上下文'))
+check('the worktree caveat appears only in a worktree-enabled Team text',
+  !teamProtocol.includes('report_lease') && protocolText(true, { teams: true }).includes('`report_lease`'))
+check('Team companion text is independent of footprint for the shared tools',
+  teamProtocol === protocolText(false, { footprint: 'occasional', teams: true }))
+check('Team companion text is deterministic for the same inputs',
+  protocolText(false, { teams: true }) === teamProtocol && partnershipText(child, { teams: true }) === teamChild)
+for (const [label, text] of [
+  ['occasional protocol', occasionalProtocol],
+  ['occasional root partnership', occasionalRoot],
+  ['occasional child partnership', occasionalChild],
+  ['Team protocol', teamProtocol],
+  ['Team root partnership', teamRoot],
+  ['Team child partnership', teamChild],
+] as [string, string][]) {
   check(`${label} has no unresolved placeholder`, !text.includes('{{'))
   check(`${label} has no coerced undefined`, !text.includes('undefined'))
 }

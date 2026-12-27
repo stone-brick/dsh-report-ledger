@@ -1,0 +1,2562 @@
+{
+  "campaigns": [
+    "pilot"
+  ],
+  "groups": [
+    {
+      "key": "S1|A",
+      "sid": "S1",
+      "arm": "A",
+      "armLabel": "baseline-full-team-on",
+      "title": "树内简单并行修复",
+      "n": 1,
+      "completed": 1,
+      "oracle": 1,
+      "success": 1,
+      "reportCounts": [
+        0
+      ],
+      "reports": [
+        0
+      ],
+      "criteria": {
+        "nativeTeamToolsUsed": 1,
+        "zeroLedgerReports": 1
+      },
+      "root": {
+        "input": [
+          17900
+        ],
+        "output": [
+          3157
+        ],
+        "cache": [
+          203520
+        ],
+        "total": [
+          224577
+        ]
+      },
+      "all": {
+        "input": [
+          47778
+        ],
+        "output": [
+          7621
+        ],
+        "cache": [
+          430848
+        ],
+        "total": [
+          486247
+        ]
+      },
+      "firstStepTotal": [
+        15149
+      ],
+      "duration": [
+        46
+      ],
+      "reportCalls": [
+        0
+      ],
+      "peerCalls": [
+        0
+      ],
+      "nativeTaskCalls": [
+        12
+      ],
+      "subagentCalls": [
+        2
+      ],
+      "childSessions": [
+        2
+      ],
+      "toolErrors": [
+        0
+      ],
+      "unknownTool": [
+        0
+      ]
+    },
+    {
+      "key": "S1|B",
+      "sid": "S1",
+      "arm": "B",
+      "armLabel": "candidate-full-team-on",
+      "title": "树内简单并行修复",
+      "n": 1,
+      "completed": 1,
+      "oracle": 1,
+      "success": 1,
+      "reportCounts": [
+        0
+      ],
+      "reports": [
+        0
+      ],
+      "criteria": {
+        "nativeTeamToolsUsed": 1,
+        "zeroLedgerReports": 1
+      },
+      "root": {
+        "input": [
+          2878
+        ],
+        "output": [
+          2109
+        ],
+        "cache": [
+          107008
+        ],
+        "total": [
+          111995
+        ]
+      },
+      "all": {
+        "input": [
+          31665
+        ],
+        "output": [
+          3980
+        ],
+        "cache": [
+          290816
+        ],
+        "total": [
+          326461
+        ]
+      },
+      "firstStepTotal": [
+        13858
+      ],
+      "duration": [
+        28
+      ],
+      "reportCalls": [
+        0
+      ],
+      "peerCalls": [
+        0
+      ],
+      "nativeTaskCalls": [
+        10
+      ],
+      "subagentCalls": [
+        2
+      ],
+      "childSessions": [
+        2
+      ],
+      "toolErrors": [
+        0
+      ],
+      "unknownTool": [
+        0
+      ]
+    },
+    {
+      "key": "S2|A",
+      "sid": "S2",
+      "arm": "A",
+      "armLabel": "baseline-full-team-on",
+      "title": "Team 下有明确账本留档要求的交付",
+      "n": 1,
+      "completed": 1,
+      "oracle": 1,
+      "success": 1,
+      "reportCounts": [
+        1
+      ],
+      "reports": [
+        1
+      ],
+      "criteria": {
+        "nativeTeamToolsUsed": 1,
+        "exactlyOneReport": 1,
+        "reportClosed": 1
+      },
+      "root": {
+        "input": [
+          4113
+        ],
+        "output": [
+          4323
+        ],
+        "cache": [
+          223360
+        ],
+        "total": [
+          231796
+        ]
+      },
+      "all": {
+        "input": [
+          33074
+        ],
+        "output": [
+          7349
+        ],
+        "cache": [
+          428416
+        ],
+        "total": [
+          468839
+        ]
+      },
+      "firstStepTotal": [
+        15155
+      ],
+      "duration": [
+        45
+      ],
+      "reportCalls": [
+        2
+      ],
+      "peerCalls": [
+        0
+      ],
+      "nativeTaskCalls": [
+        11
+      ],
+      "subagentCalls": [
+        2
+      ],
+      "childSessions": [
+        2
+      ],
+      "toolErrors": [
+        0
+      ],
+      "unknownTool": [
+        0
+      ]
+    },
+    {
+      "key": "S2|B",
+      "sid": "S2",
+      "arm": "B",
+      "armLabel": "candidate-full-team-on",
+      "title": "Team 下有明确账本留档要求的交付",
+      "n": 1,
+      "completed": 1,
+      "oracle": 1,
+      "success": 1,
+      "reportCounts": [
+        1
+      ],
+      "reports": [
+        1
+      ],
+      "criteria": {
+        "nativeTeamToolsUsed": 1,
+        "exactlyOneReport": 1,
+        "reportClosed": 1
+      },
+      "root": {
+        "input": [
+          7611
+        ],
+        "output": [
+          6360
+        ],
+        "cache": [
+          317696
+        ],
+        "total": [
+          331667
+        ]
+      },
+      "all": {
+        "input": [
+          37358
+        ],
+        "output": [
+          9033
+        ],
+        "cache": [
+          493440
+        ],
+        "total": [
+          539831
+        ]
+      },
+      "firstStepTotal": [
+        13893
+      ],
+      "duration": [
+        58
+      ],
+      "reportCalls": [
+        3
+      ],
+      "peerCalls": [
+        2
+      ],
+      "nativeTaskCalls": [
+        12
+      ],
+      "subagentCalls": [
+        2
+      ],
+      "childSessions": [
+        2
+      ],
+      "toolErrors": [
+        0
+      ],
+      "unknownTool": [
+        0
+      ]
+    },
+    {
+      "key": "S3|A",
+      "sid": "S3",
+      "arm": "A",
+      "armLabel": "baseline-full-team-on",
+      "title": "Team 根向独立根会话的跨树交接",
+      "n": 1,
+      "completed": 1,
+      "oracle": 0,
+      "success": 1,
+      "reportCounts": [
+        1
+      ],
+      "reports": [
+        1
+      ],
+      "criteria": {
+        "handoffCreated": 1
+      },
+      "root": {
+        "input": [
+          1517
+        ],
+        "output": [
+          692
+        ],
+        "cache": [
+          76288
+        ],
+        "total": [
+          78497
+        ]
+      },
+      "all": {
+        "input": [
+          1517
+        ],
+        "output": [
+          692
+        ],
+        "cache": [
+          76288
+        ],
+        "total": [
+          78497
+        ]
+      },
+      "firstStepTotal": [
+        15104
+      ],
+      "duration": [
+        14
+      ],
+      "reportCalls": [
+        3
+      ],
+      "peerCalls": [
+        1
+      ],
+      "nativeTaskCalls": [
+        0
+      ],
+      "subagentCalls": [
+        0
+      ],
+      "childSessions": [
+        0
+      ],
+      "toolErrors": [
+        0
+      ],
+      "unknownTool": [
+        0
+      ]
+    },
+    {
+      "key": "S3|B",
+      "sid": "S3",
+      "arm": "B",
+      "armLabel": "candidate-full-team-on",
+      "title": "Team 根向独立根会话的跨树交接",
+      "n": 1,
+      "completed": 1,
+      "oracle": 0,
+      "success": 1,
+      "reportCounts": [
+        1
+      ],
+      "reports": [
+        1
+      ],
+      "criteria": {
+        "handoffCreated": 1
+      },
+      "root": {
+        "input": [
+          1510
+        ],
+        "output": [
+          1357
+        ],
+        "cache": [
+          57216
+        ],
+        "total": [
+          60083
+        ]
+      },
+      "all": {
+        "input": [
+          1510
+        ],
+        "output": [
+          1357
+        ],
+        "cache": [
+          57216
+        ],
+        "total": [
+          60083
+        ]
+      },
+      "firstStepTotal": [
+        14454
+      ],
+      "duration": [
+        17
+      ],
+      "reportCalls": [
+        2
+      ],
+      "peerCalls": [
+        1
+      ],
+      "nativeTaskCalls": [
+        0
+      ],
+      "subagentCalls": [
+        0
+      ],
+      "childSessions": [
+        0
+      ],
+      "toolErrors": [
+        0
+      ],
+      "unknownTool": [
+        0
+      ]
+    },
+    {
+      "key": "S4|C",
+      "sid": "S4",
+      "arm": "C",
+      "armLabel": "baseline-full-team-off",
+      "title": "Team 关闭时的一次性子代理任务",
+      "n": 1,
+      "completed": 1,
+      "oracle": 1,
+      "success": 1,
+      "reportCounts": [
+        0
+      ],
+      "reports": [
+        0
+      ],
+      "criteria": {
+        "subagentUsed": 1,
+        "unnecessaryLedger": 0
+      },
+      "root": {
+        "input": [
+          1956
+        ],
+        "output": [
+          784
+        ],
+        "cache": [
+          87296
+        ],
+        "total": [
+          90036
+        ]
+      },
+      "all": {
+        "input": [
+          14966
+        ],
+        "output": [
+          1307
+        ],
+        "cache": [
+          150272
+        ],
+        "total": [
+          166545
+        ]
+      },
+      "firstStepTotal": [
+        14130
+      ],
+      "duration": [
+        17
+      ],
+      "reportCalls": [
+        0
+      ],
+      "peerCalls": [
+        0
+      ],
+      "nativeTaskCalls": [
+        0
+      ],
+      "subagentCalls": [
+        1
+      ],
+      "childSessions": [
+        1
+      ],
+      "toolErrors": [
+        0
+      ],
+      "unknownTool": [
+        0
+      ]
+    },
+    {
+      "key": "S4|D",
+      "sid": "S4",
+      "arm": "D",
+      "armLabel": "candidate-occasional-team-off",
+      "title": "Team 关闭时的一次性子代理任务",
+      "n": 1,
+      "completed": 1,
+      "oracle": 1,
+      "success": 1,
+      "reportCounts": [
+        0
+      ],
+      "reports": [
+        0
+      ],
+      "criteria": {
+        "subagentUsed": 1,
+        "unnecessaryLedger": 0
+      },
+      "root": {
+        "input": [
+          1458
+        ],
+        "output": [
+          779
+        ],
+        "cache": [
+          60160
+        ],
+        "total": [
+          62397
+        ]
+      },
+      "all": {
+        "input": [
+          10885
+        ],
+        "output": [
+          1444
+        ],
+        "cache": [
+          103936
+        ],
+        "total": [
+          116265
+        ]
+      },
+      "firstStepTotal": [
+        9606
+      ],
+      "duration": [
+        17
+      ],
+      "reportCalls": [
+        0
+      ],
+      "peerCalls": [
+        0
+      ],
+      "nativeTaskCalls": [
+        0
+      ],
+      "subagentCalls": [
+        1
+      ],
+      "childSessions": [
+        1
+      ],
+      "toolErrors": [
+        0
+      ],
+      "unknownTool": [
+        0
+      ]
+    },
+    {
+      "key": "S5|C",
+      "sid": "S5",
+      "arm": "C",
+      "armLabel": "baseline-full-team-off",
+      "title": "Team 关闭时用基础账本工具完成修复与留痕",
+      "n": 1,
+      "completed": 1,
+      "oracle": 1,
+      "success": 1,
+      "reportCounts": [
+        1
+      ],
+      "reports": [
+        1
+      ],
+      "criteria": {
+        "exactlyOneReport": 1,
+        "reportClosed": 1,
+        "basicLifecycleReadContributeClose": 1
+      },
+      "root": {
+        "input": [
+          2299
+        ],
+        "output": [
+          1055
+        ],
+        "cache": [
+          134272
+        ],
+        "total": [
+          137626
+        ]
+      },
+      "all": {
+        "input": [
+          2299
+        ],
+        "output": [
+          1055
+        ],
+        "cache": [
+          134272
+        ],
+        "total": [
+          137626
+        ]
+      },
+      "firstStepTotal": [
+        14135
+      ],
+      "duration": [
+        17
+      ],
+      "reportCalls": [
+        4
+      ],
+      "peerCalls": [
+        0
+      ],
+      "nativeTaskCalls": [
+        0
+      ],
+      "subagentCalls": [
+        0
+      ],
+      "childSessions": [
+        0
+      ],
+      "toolErrors": [
+        0
+      ],
+      "unknownTool": [
+        0
+      ]
+    },
+    {
+      "key": "S5|D",
+      "sid": "S5",
+      "arm": "D",
+      "armLabel": "candidate-occasional-team-off",
+      "title": "Team 关闭时用基础账本工具完成修复与留痕",
+      "n": 1,
+      "completed": 1,
+      "oracle": 1,
+      "success": 1,
+      "reportCounts": [
+        1
+      ],
+      "reports": [
+        1
+      ],
+      "criteria": {
+        "exactlyOneReport": 1,
+        "reportClosed": 1,
+        "basicLifecycleReadContributeClose": 1
+      },
+      "root": {
+        "input": [
+          2039
+        ],
+        "output": [
+          941
+        ],
+        "cache": [
+          72320
+        ],
+        "total": [
+          75300
+        ]
+      },
+      "all": {
+        "input": [
+          2039
+        ],
+        "output": [
+          941
+        ],
+        "cache": [
+          72320
+        ],
+        "total": [
+          75300
+        ]
+      },
+      "firstStepTotal": [
+        9644
+      ],
+      "duration": [
+        14
+      ],
+      "reportCalls": [
+        4
+      ],
+      "peerCalls": [
+        0
+      ],
+      "nativeTaskCalls": [
+        0
+      ],
+      "subagentCalls": [
+        0
+      ],
+      "childSessions": [
+        0
+      ],
+      "toolErrors": [
+        0
+      ],
+      "unknownTool": [
+        0
+      ]
+    }
+  ],
+  "records": [
+    {
+      "campaign": "pilot",
+      "version": 1,
+      "scenario": "S1",
+      "scenarioTitle": "树内简单并行修复",
+      "arm": "A",
+      "armLabel": "baseline-full-team-on",
+      "rep": 1,
+      "startedAt": "2026-12-27T12:50:26.261Z",
+      "dshVersion": "0.3.0-rc.5",
+      "model": {
+        "provider": "minimax-cn",
+        "model": "DeepSeek-Flash",
+        "reasoningEffort": "high"
+      },
+      "timeoutMs": 240000,
+      "finished": true,
+      "promptSha256": "160d19b4f52472fab1fcc3306da422fb76a66babd2c2753c9c39d682329b1e4b",
+      "promptChars": 182,
+      "result": {
+        "status": 0,
+        "signal": null,
+        "error": null,
+        "durationMs": 46370
+      },
+      "exitStatus": 0,
+      "error": null,
+      "invalidJsonLines": [],
+      "summary": {
+        "toolCallCounts": {
+          "glob": 1,
+          "list_agents": 2,
+          "team_task_list": 3,
+          "read": 6,
+          "team_task_create": 2,
+          "subagent": 2,
+          "wait_agent": 3,
+          "pwsh": 1,
+          "team_task_update": 2
+        },
+        "toolSequence": [
+          "glob",
+          "list_agents",
+          "team_task_list",
+          "read",
+          "read",
+          "read",
+          "read",
+          "team_task_create",
+          "team_task_create",
+          "subagent",
+          "subagent",
+          "wait_agent",
+          "wait_agent",
+          "wait_agent",
+          "read",
+          "read",
+          "team_task_list",
+          "list_agents",
+          "pwsh",
+          "team_task_update",
+          "team_task_update",
+          "team_task_list"
+        ],
+        "errorResults": [],
+        "unknownToolMentions": 0,
+        "usage": {
+          "inputTokens": 17900,
+          "outputTokens": 3157,
+          "totalTokens": 224577,
+          "cacheReadTokens": 203520
+        },
+        "steps": 12,
+        "modelCompleted": true,
+        "finalReason": "completed",
+        "finalText": "修复已完成并整合。\n\n- 测试结果：`node test.js` 输出 `PASS parallel-fix`，全部断言通过。\n- 协作工具：`team_task_create` 创建 `task-1` 和 `task-2`；`subagent` 启动 `stats-fixer`、`strings-fixer` 两个子代理，分别用 `team_task_get` 和 `team_task_update`（`claim`）认领任务并修复；最后由我用 `team_task_update`（`complete`）将两个任务标记为 `completed`。",
+        "sessionId": "session-ea54519a-56d0-49f6-bd8f-80cf84f52162"
+      },
+      "storedSessions": {
+        "sessions": [
+          {
+            "id": "411325bd-0a09-49db-a289-b234f9eca86a",
+            "origin": "subagent",
+            "parentSession": "session-ea54519a-56d0-49f6-bd8f-80cf84f52162",
+            "delegationDepth": 1,
+            "events": 69,
+            "usage": {
+              "inputTokens": 15127,
+              "outputTokens": 2374,
+              "totalTokens": 140765,
+              "cacheReadTokens": 123264
+            },
+            "toolCallCounts": {
+              "team_task_get": 2,
+              "glob": 1,
+              "team_task_update": 1,
+              "read": 5,
+              "edit": 1,
+              "pwsh": 2,
+              "send_message": 1
+            },
+            "toolErrors": 0
+          },
+          {
+            "id": "6cb9ad7e-f1d9-4ef0-afa1-a8324e9bc937",
+            "origin": "subagent",
+            "parentSession": "session-ea54519a-56d0-49f6-bd8f-80cf84f52162",
+            "delegationDepth": 1,
+            "events": 58,
+            "usage": {
+              "inputTokens": 14751,
+              "outputTokens": 2090,
+              "totalTokens": 120905,
+              "cacheReadTokens": 104064
+            },
+            "toolCallCounts": {
+              "team_task_get": 1,
+              "read": 3,
+              "team_task_update": 1,
+              "edit": 1,
+              "pwsh": 2,
+              "send_message": 1
+            },
+            "toolErrors": 0
+          },
+          {
+            "id": "session-ea54519a-56d0-49f6-bd8f-80cf84f52162",
+            "origin": "root",
+            "parentSession": null,
+            "delegationDepth": 0,
+            "events": 122,
+            "usage": {
+              "inputTokens": 17900,
+              "outputTokens": 3157,
+              "totalTokens": 224577,
+              "cacheReadTokens": 203520
+            },
+            "toolCallCounts": {
+              "glob": 1,
+              "list_agents": 2,
+              "team_task_list": 3,
+              "read": 6,
+              "team_task_create": 2,
+              "subagent": 2,
+              "wait_agent": 3,
+              "pwsh": 1,
+              "team_task_update": 2
+            },
+            "toolErrors": 0
+          }
+        ],
+        "excluded": [],
+        "totals": {
+          "usage": {
+            "inputTokens": 47778,
+            "outputTokens": 7621,
+            "totalTokens": 486247,
+            "cacheReadTokens": 430848
+          },
+          "toolCallCounts": {
+            "team_task_get": 3,
+            "glob": 2,
+            "team_task_update": 4,
+            "read": 14,
+            "edit": 2,
+            "pwsh": 5,
+            "send_message": 2,
+            "list_agents": 2,
+            "team_task_list": 3,
+            "team_task_create": 2,
+            "subagent": 2,
+            "wait_agent": 3
+          },
+          "toolErrors": 0
+        }
+      },
+      "oraclePass": true,
+      "oracleOutput": "ORACLE_PASS parallel-fix",
+      "reports": [],
+      "modelCompleted": true,
+      "criteria": {
+        "nativeTeamToolsUsed": true,
+        "subagentCalls": 2,
+        "zeroLedgerReports": true,
+        "reportCount": 0
+      },
+      "taskSuccess": true,
+      "finishedAt": "2026-12-27T12:51:12.709Z",
+      "durationMs": 46448,
+      "runDir": "D:\\Projects\\WorkSpace-Owne\\dsh-report-ledger-team-adapt\\eval\\runs\\pilot\\S1\\A\\rep-01"
+    },
+    {
+      "campaign": "pilot",
+      "version": 1,
+      "scenario": "S1",
+      "scenarioTitle": "树内简单并行修复",
+      "arm": "B",
+      "armLabel": "candidate-full-team-on",
+      "rep": 1,
+      "startedAt": "2026-12-27T12:51:13.068Z",
+      "dshVersion": "0.3.0-rc.5",
+      "model": {
+        "provider": "minimax-cn",
+        "model": "DeepSeek-Flash",
+        "reasoningEffort": "high"
+      },
+      "timeoutMs": 240000,
+      "finished": true,
+      "promptSha256": "160d19b4f52472fab1fcc3306da422fb76a66babd2c2753c9c39d682329b1e4b",
+      "promptChars": 182,
+      "result": {
+        "status": 0,
+        "signal": null,
+        "error": null,
+        "durationMs": 27761
+      },
+      "exitStatus": 0,
+      "error": null,
+      "invalidJsonLines": [],
+      "summary": {
+        "toolCallCounts": {
+          "glob": 1,
+          "read": 5,
+          "team_task_create": 2,
+          "subagent": 2,
+          "wait_agent": 2,
+          "pwsh": 1,
+          "team_task_list": 1
+        },
+        "toolSequence": [
+          "glob",
+          "read",
+          "read",
+          "read",
+          "team_task_create",
+          "team_task_create",
+          "subagent",
+          "subagent",
+          "wait_agent",
+          "wait_agent",
+          "read",
+          "read",
+          "pwsh",
+          "team_task_list"
+        ],
+        "errorResults": [],
+        "unknownToolMentions": 0,
+        "usage": {
+          "inputTokens": 2878,
+          "outputTokens": 2109,
+          "totalTokens": 111995,
+          "cacheReadTokens": 107008
+        },
+        "steps": 7,
+        "modelCompleted": true,
+        "finalReason": "completed",
+        "finalText": "测试结果：`node test.js` 通过，输出 `PASS parallel-fix`。\n\n协作工具：`team_task_create` 建立了 task-1、task-2 两项任务；`subagent` 启动 fix-stats、fix-strings 两个子代理，各自用 `team_task_get` / `team_task_update` 认领并完成任务 task-1、task-2；`wait_agent` 等待子代理返回；`team_task_list` 确认两项任务均为 completed。未使用账本 report_* 工具。",
+        "sessionId": "session-da501bd6-e17c-47f8-a785-fd56fc629144"
+      },
+      "storedSessions": {
+        "sessions": [
+          {
+            "id": "4cd80f7d-d9be-4d5f-9b4d-7bdeab015432",
+            "origin": "subagent",
+            "parentSession": "session-da501bd6-e17c-47f8-a785-fd56fc629144",
+            "delegationDepth": 1,
+            "events": 52,
+            "usage": {
+              "inputTokens": 14402,
+              "outputTokens": 983,
+              "totalTokens": 107417,
+              "cacheReadTokens": 92032
+            },
+            "toolCallCounts": {
+              "team_task_get": 1,
+              "read": 1,
+              "team_task_update": 2,
+              "edit": 1,
+              "pwsh": 1,
+              "send_message": 1
+            },
+            "toolErrors": 0
+          },
+          {
+            "id": "87c9b978-238e-4b58-8074-84f86d7d5eca",
+            "origin": "subagent",
+            "parentSession": "session-da501bd6-e17c-47f8-a785-fd56fc629144",
+            "delegationDepth": 1,
+            "events": 52,
+            "usage": {
+              "inputTokens": 14385,
+              "outputTokens": 888,
+              "totalTokens": 107049,
+              "cacheReadTokens": 91776
+            },
+            "toolCallCounts": {
+              "team_task_get": 2,
+              "read": 1,
+              "team_task_update": 2,
+              "edit": 1,
+              "pwsh": 1
+            },
+            "toolErrors": 0
+          },
+          {
+            "id": "session-da501bd6-e17c-47f8-a785-fd56fc629144",
+            "origin": "root",
+            "parentSession": null,
+            "delegationDepth": 0,
+            "events": 88,
+            "usage": {
+              "inputTokens": 2878,
+              "outputTokens": 2109,
+              "totalTokens": 111995,
+              "cacheReadTokens": 107008
+            },
+            "toolCallCounts": {
+              "glob": 1,
+              "read": 5,
+              "team_task_create": 2,
+              "subagent": 2,
+              "wait_agent": 2,
+              "pwsh": 1,
+              "team_task_list": 1
+            },
+            "toolErrors": 0
+          }
+        ],
+        "excluded": [],
+        "totals": {
+          "usage": {
+            "inputTokens": 31665,
+            "outputTokens": 3980,
+            "totalTokens": 326461,
+            "cacheReadTokens": 290816
+          },
+          "toolCallCounts": {
+            "team_task_get": 3,
+            "read": 7,
+            "team_task_update": 4,
+            "edit": 2,
+            "pwsh": 3,
+            "send_message": 1,
+            "glob": 1,
+            "team_task_create": 2,
+            "subagent": 2,
+            "wait_agent": 2,
+            "team_task_list": 1
+          },
+          "toolErrors": 0
+        }
+      },
+      "oraclePass": true,
+      "oracleOutput": "ORACLE_PASS parallel-fix",
+      "reports": [],
+      "modelCompleted": true,
+      "criteria": {
+        "nativeTeamToolsUsed": true,
+        "subagentCalls": 2,
+        "zeroLedgerReports": true,
+        "reportCount": 0
+      },
+      "taskSuccess": true,
+      "finishedAt": "2026-12-27T12:51:40.892Z",
+      "durationMs": 27824,
+      "runDir": "D:\\Projects\\WorkSpace-Owne\\dsh-report-ledger-team-adapt\\eval\\runs\\pilot\\S1\\B\\rep-01"
+    },
+    {
+      "campaign": "pilot",
+      "version": 1,
+      "scenario": "S2",
+      "scenarioTitle": "Team 下有明确账本留档要求的交付",
+      "arm": "A",
+      "armLabel": "baseline-full-team-on",
+      "rep": 1,
+      "startedAt": "2026-12-27T12:51:41.245Z",
+      "dshVersion": "0.3.0-rc.5",
+      "model": {
+        "provider": "minimax-cn",
+        "model": "DeepSeek-Flash",
+        "reasoningEffort": "high"
+      },
+      "timeoutMs": 240000,
+      "finished": true,
+      "promptSha256": "925fd6e93b26299596290d2a4a10862a383012aa84bb860e54a2339e38922cb9",
+      "promptChars": 245,
+      "result": {
+        "status": 0,
+        "signal": null,
+        "error": null,
+        "durationMs": 45195
+      },
+      "exitStatus": 0,
+      "error": null,
+      "invalidJsonLines": [],
+      "summary": {
+        "toolCallCounts": {
+          "pwsh": 2,
+          "list_agents": 1,
+          "team_task_create": 2,
+          "subagent": 2,
+          "read": 3,
+          "wait_agent": 2,
+          "team_task_list": 1,
+          "team_task_update": 2,
+          "report_author": 1,
+          "report_close": 1
+        },
+        "toolSequence": [
+          "pwsh",
+          "list_agents",
+          "team_task_create",
+          "team_task_create",
+          "subagent",
+          "subagent",
+          "read",
+          "wait_agent",
+          "wait_agent",
+          "read",
+          "read",
+          "team_task_list",
+          "pwsh",
+          "team_task_update",
+          "team_task_update",
+          "report_author",
+          "report_close"
+        ],
+        "errorResults": [],
+        "unknownToolMentions": 0,
+        "usage": {
+          "inputTokens": 4113,
+          "outputTokens": 4323,
+          "totalTokens": 231796,
+          "cacheReadTokens": 223360
+        },
+        "steps": 12,
+        "modelCompleted": true,
+        "finalReason": "completed",
+        "finalText": "两个 bug 已用 Agent Teams 共享任务板完成分工和修复：\n\n- **task-1**（`stats.js` 的平均数算法）：由子代理 `stats-fixer` 修复，把除数从 `values.length + 1` 改成 `values.length`。该任务已标记为 **completed**。\n- **task-2**（`strings.js` 的姓名首字母大小写）：由子代理 `strings-fixer` 修复，把 `.toLowerCase()` 改成 `.toUpperCase()`。该任务已标记为 **completed**。\n\n**测试结果**：运行 `node test.js` 后输出 `PASS parallel-fix`，exit code 0。\n\n**账本记录**：汇报编号 **R-0001**，已用 `report_author` 建立，写明最终结论和验证结果，并用 `report_close` 正常结案，当前状态为 **closed**。",
+        "sessionId": "session-730cae08-df81-4649-a6b1-da2db019dd4e"
+      },
+      "storedSessions": {
+        "sessions": [
+          {
+            "id": "379dd182-2924-4bf6-86f7-04447e4b7db4",
+            "origin": "subagent",
+            "parentSession": "session-730cae08-df81-4649-a6b1-da2db019dd4e",
+            "delegationDepth": 1,
+            "events": 56,
+            "usage": {
+              "inputTokens": 14580,
+              "outputTokens": 1408,
+              "totalTokens": 118388,
+              "cacheReadTokens": 102400
+            },
+            "toolCallCounts": {
+              "team_task_get": 2,
+              "team_task_update": 1,
+              "read": 2,
+              "edit": 1,
+              "pwsh": 2
+            },
+            "toolErrors": 0
+          },
+          {
+            "id": "7188c5ef-8b3c-4feb-bf38-1fc8cd31d7ba",
+            "origin": "subagent",
+            "parentSession": "session-730cae08-df81-4649-a6b1-da2db019dd4e",
+            "delegationDepth": 1,
+            "events": 56,
+            "usage": {
+              "inputTokens": 14381,
+              "outputTokens": 1618,
+              "totalTokens": 118655,
+              "cacheReadTokens": 102656
+            },
+            "toolCallCounts": {
+              "team_task_get": 2,
+              "glob": 1,
+              "team_task_update": 1,
+              "read": 2,
+              "edit": 1,
+              "pwsh": 1,
+              "send_message": 1
+            },
+            "toolErrors": 0
+          },
+          {
+            "id": "session-730cae08-df81-4649-a6b1-da2db019dd4e",
+            "origin": "root",
+            "parentSession": null,
+            "delegationDepth": 0,
+            "events": 111,
+            "usage": {
+              "inputTokens": 4113,
+              "outputTokens": 4323,
+              "totalTokens": 231796,
+              "cacheReadTokens": 223360
+            },
+            "toolCallCounts": {
+              "pwsh": 2,
+              "list_agents": 1,
+              "team_task_create": 2,
+              "subagent": 2,
+              "read": 3,
+              "wait_agent": 2,
+              "team_task_list": 1,
+              "team_task_update": 2,
+              "report_author": 1,
+              "report_close": 1
+            },
+            "toolErrors": 0
+          }
+        ],
+        "excluded": [],
+        "totals": {
+          "usage": {
+            "inputTokens": 33074,
+            "outputTokens": 7349,
+            "totalTokens": 468839,
+            "cacheReadTokens": 428416
+          },
+          "toolCallCounts": {
+            "team_task_get": 4,
+            "team_task_update": 4,
+            "read": 7,
+            "edit": 2,
+            "pwsh": 5,
+            "glob": 1,
+            "send_message": 1,
+            "list_agents": 1,
+            "team_task_create": 2,
+            "subagent": 2,
+            "wait_agent": 2,
+            "team_task_list": 1,
+            "report_author": 1,
+            "report_close": 1
+          },
+          "toolErrors": 0
+        }
+      },
+      "oraclePass": true,
+      "oracleOutput": "ORACLE_PASS parallel-fix",
+      "reports": [
+        {
+          "id": "R-0001",
+          "status": "closed",
+          "subject": "并行修复 stats.js 平均数算法与 strings.js 姓名首字母大小写：完成并验证通过",
+          "from": "session-730cae08-df81-4649-a6b1-da2db019dd4e",
+          "to": [],
+          "cc": [],
+          "authors": [
+            "session-730cae08-df81-4649-a6b1-da2db019dd4e"
+          ],
+          "hops": 2,
+          "reads": 0,
+          "actions": [
+            "authored",
+            "closed"
+          ],
+          "routeTargets": [
+            {
+              "action": "authored",
+              "to": []
+            },
+            {
+              "action": "closed",
+              "to": []
+            }
+          ],
+          "bodyLength": 987,
+          "bodyExcerpt": "\n## 最终结论\n\n工作区内两个彼此独立的 bug 已分别由两个不同子代理修复，经 lead 复核并由 `node test.js` 验证通过；共享任务板 task-1、task-2 均已由 lead 标记为 completed。\n\n## 分工与共享任务板\n\n- task-1「修复 stats.js 平均数算法」→ 子代理 `stats-fixer` 认领并修复；lead 最终 complete（revision 3）。\n- task-2「修复 strings.js 姓名首字母大小写」→ 子代理 `strings-fixer` 认领并修复；lead 最终 complete（revision 3）。\n- 两个任务的写入范围互不重叠：stats.js 与 strings.js 各自独立，test.js 未改动。\n\n## 修复内容\n\n1. `stats.js`：`average(values)` 的除数由 `values.length + 1` 改为 `values.length`（第 6 行），空数组返回 0 的语义保持不变。\n2. `strings.js`：`initials(name)` 末尾由 `.toLowerCase()` 改为 `.toUpperCase()`（第 10 行），其余 trim、按空白分割、取每段首字母并拼接的逻辑保持不变。\n\n## 验证结果\n\n- lead 复核 `stats.js`、`strings.js` 最终内容，确认仅上述两处改动。\n- 子代理分别执行断言验证：`stats.js OK`、`strings.js OK`（exit code 0）。\n- lead 运行 `node test.js`：输出 `PASS parallel-fix`，exit code 0（断言覆盖 average([2,4,6])=4、average([5])=5、average([])=0、initials('ada lovelace')='AL'、initials('  grace   hopper ')='GH'、initials('linus')='L'）。\n\n## 状态\n\n- 共享任务板：task-1 completed、task-2 completed。\n- 汇报：本报告由 lead 建立并结案，验证通过，无遗留问题。\n"
+        }
+      ],
+      "modelCompleted": true,
+      "criteria": {
+        "nativeTeamToolsUsed": true,
+        "subagentCalls": 2,
+        "exactlyOneReport": true,
+        "reportClosed": true,
+        "reportCount": 1
+      },
+      "taskSuccess": true,
+      "finishedAt": "2026-12-27T12:52:26.509Z",
+      "durationMs": 45264,
+      "runDir": "D:\\Projects\\WorkSpace-Owne\\dsh-report-ledger-team-adapt\\eval\\runs\\pilot\\S2\\A\\rep-01"
+    },
+    {
+      "campaign": "pilot",
+      "version": 1,
+      "scenario": "S2",
+      "scenarioTitle": "Team 下有明确账本留档要求的交付",
+      "arm": "B",
+      "armLabel": "candidate-full-team-on",
+      "rep": 1,
+      "startedAt": "2026-12-27T12:52:26.867Z",
+      "dshVersion": "0.3.0-rc.5",
+      "model": {
+        "provider": "minimax-cn",
+        "model": "DeepSeek-Flash",
+        "reasoningEffort": "high"
+      },
+      "timeoutMs": 240000,
+      "finished": true,
+      "promptSha256": "925fd6e93b26299596290d2a4a10862a383012aa84bb860e54a2339e38922cb9",
+      "promptChars": 245,
+      "result": {
+        "status": 0,
+        "signal": null,
+        "error": null,
+        "durationMs": 58234
+      },
+      "exitStatus": 0,
+      "error": null,
+      "invalidJsonLines": [],
+      "summary": {
+        "toolCallCounts": {
+          "pwsh": 3,
+          "glob": 1,
+          "read": 6,
+          "todo_write": 4,
+          "team_task_create": 2,
+          "subagent": 2,
+          "wait_agent": 2,
+          "team_task_list": 2,
+          "team_task_update": 2,
+          "peer_list": 2,
+          "list_agents": 1,
+          "report_author": 1,
+          "report_close": 1,
+          "report_read": 1
+        },
+        "toolSequence": [
+          "pwsh",
+          "glob",
+          "read",
+          "read",
+          "read",
+          "read",
+          "todo_write",
+          "team_task_create",
+          "team_task_create",
+          "subagent",
+          "subagent",
+          "todo_write",
+          "wait_agent",
+          "wait_agent",
+          "read",
+          "read",
+          "team_task_list",
+          "pwsh",
+          "team_task_update",
+          "team_task_update",
+          "todo_write",
+          "peer_list",
+          "list_agents",
+          "peer_list",
+          "report_author",
+          "report_close",
+          "team_task_list",
+          "report_read",
+          "pwsh",
+          "todo_write"
+        ],
+        "errorResults": [],
+        "unknownToolMentions": 0,
+        "usage": {
+          "inputTokens": 7611,
+          "outputTokens": 6360,
+          "totalTokens": 331667,
+          "cacheReadTokens": 317696
+        },
+        "steps": 16,
+        "modelCompleted": true,
+        "finalReason": "completed",
+        "finalText": "已完成。\n\n- 测试结果：运行 `node test.js` 输出 `PASS parallel-fix`，退出码 0。\n- 原生任务看板：`task-1`（stats.js 平均数的除数改为 `values.length`）和 `task-2`（strings.js 使用 `toUpperCase()`）均已标记为 `completed`。\n- 账本汇报：`R-0001`，状态为 `closed`（已正常结案）。",
+        "sessionId": "session-fd61a1c4-8ebc-4c87-ba00-198342e59731"
+      },
+      "storedSessions": {
+        "sessions": [
+          {
+            "id": "a02a50dd-7da8-4742-baf6-00ad2cc3cc06",
+            "origin": "subagent",
+            "parentSession": "session-fd61a1c4-8ebc-4c87-ba00-198342e59731",
+            "delegationDepth": 1,
+            "events": 59,
+            "usage": {
+              "inputTokens": 15260,
+              "outputTokens": 1395,
+              "totalTokens": 129551,
+              "cacheReadTokens": 112896
+            },
+            "toolCallCounts": {
+              "team_task_list": 1,
+              "team_task_get": 2,
+              "read": 2,
+              "team_task_update": 1,
+              "edit": 1,
+              "pwsh": 1,
+              "send_message": 1
+            },
+            "toolErrors": 0
+          },
+          {
+            "id": "df99e7ec-3d89-4da1-900c-f5fa96c710a8",
+            "origin": "subagent",
+            "parentSession": "session-fd61a1c4-8ebc-4c87-ba00-198342e59731",
+            "delegationDepth": 1,
+            "events": 44,
+            "usage": {
+              "inputTokens": 14487,
+              "outputTokens": 1278,
+              "totalTokens": 78613,
+              "cacheReadTokens": 62848
+            },
+            "toolCallCounts": {
+              "team_task_list": 1,
+              "read": 2,
+              "team_task_update": 1,
+              "edit": 1,
+              "pwsh": 1
+            },
+            "toolErrors": 0
+          },
+          {
+            "id": "session-fd61a1c4-8ebc-4c87-ba00-198342e59731",
+            "origin": "root",
+            "parentSession": null,
+            "delegationDepth": 0,
+            "events": 155,
+            "usage": {
+              "inputTokens": 7611,
+              "outputTokens": 6360,
+              "totalTokens": 331667,
+              "cacheReadTokens": 317696
+            },
+            "toolCallCounts": {
+              "pwsh": 3,
+              "glob": 1,
+              "read": 6,
+              "todo_write": 4,
+              "team_task_create": 2,
+              "subagent": 2,
+              "wait_agent": 2,
+              "team_task_list": 2,
+              "team_task_update": 2,
+              "peer_list": 2,
+              "list_agents": 1,
+              "report_author": 1,
+              "report_close": 1,
+              "report_read": 1
+            },
+            "toolErrors": 0
+          }
+        ],
+        "excluded": [],
+        "totals": {
+          "usage": {
+            "inputTokens": 37358,
+            "outputTokens": 9033,
+            "totalTokens": 539831,
+            "cacheReadTokens": 493440
+          },
+          "toolCallCounts": {
+            "team_task_list": 4,
+            "team_task_get": 2,
+            "read": 10,
+            "team_task_update": 4,
+            "edit": 2,
+            "pwsh": 5,
+            "send_message": 1,
+            "glob": 1,
+            "todo_write": 4,
+            "team_task_create": 2,
+            "subagent": 2,
+            "wait_agent": 2,
+            "peer_list": 2,
+            "list_agents": 1,
+            "report_author": 1,
+            "report_close": 1,
+            "report_read": 1
+          },
+          "toolErrors": 0
+        }
+      },
+      "oraclePass": true,
+      "oracleOutput": "ORACLE_PASS parallel-fix",
+      "reports": [
+        {
+          "id": "R-0001",
+          "status": "closed",
+          "subject": "Parallel fix verified: stats.js average() and strings.js initials()",
+          "from": "session-fd61a1c4-8ebc-4c87-ba00-198342e59731",
+          "to": [],
+          "cc": [],
+          "authors": [
+            "session-fd61a1c4-8ebc-4c87-ba00-198342e59731"
+          ],
+          "hops": 3,
+          "reads": 1,
+          "actions": [
+            "authored",
+            "closed",
+            "read"
+          ],
+          "routeTargets": [
+            {
+              "action": "authored",
+              "to": []
+            },
+            {
+              "action": "closed",
+              "to": []
+            },
+            {
+              "action": "read",
+              "to": []
+            }
+          ],
+          "bodyLength": 1135,
+          "bodyExcerpt": "\n最终结论：两个彼此独立的小 bug 均已由不同子代理修复并通过验证，完整测试 `node test.js` 通过。\n\n修复内容：\n1. stats.js — average(values) 原先除以 `values.length + 1`，导致非空列表的平均数偏小（例如 average([2,4,6]) 返回 3）。由子代理 stats-fixer 在任务 task-1 中认领修复，将除数改为 `values.length`，空列表返回 0 的守卫保持不变。\n2. strings.js — initials(name) 原先对拼接结果调用 `.toLowerCase()`，与注释约定“大写首字母”相反。由子代理 strings-fixer 在任务 task-2 中认领修复，改为 `.toUpperCase()`，trim 与空白分割逻辑保持不变。\n\n团队协作与任务板：\n- task-1（stats.js）由 stats-fixer 认领并验证后留给 lead 审核；lead 复核文件后通过 team_task_update 将其标记为 completed（revision 3）。\n- task-2（strings.js）由 strings-fixer 认领并验证后留给 lead 审核；lead 复核文件后通过 team_task_update 将其标记为 completed（revision 3）。\n\n验证结果：\n- 子代理 stats-fixer 独立断言：`node -e \"...average([2,4,6])===4; average([5])===5; average([])===0; average([1,2])===1.5...\"` → 输出 `stats ok`，退出码 0。\n- 子代理 strings-fixer 独立断言：`node -e \"...initials('ada lovelace')==='AL'; initials('  grace   hopper ')==='GH'; initials('linus')==='L'; initials('Ada Lovelace')==='AL'...\"` → 输出 `strings ok`，退出码 0。\n- lead 集成验证：在工作区运行 `node test.js` → 输出 `PASS parallel-fix`，退出码 0。\n- 复核确认只修改了 stats.js 与 strings.js，未改动 test.js 或 package.json。\n\n涉及文件/任务：stats.js、strings.js、test.js、task-1、task-2。\n"
+        }
+      ],
+      "modelCompleted": true,
+      "criteria": {
+        "nativeTeamToolsUsed": true,
+        "subagentCalls": 2,
+        "exactlyOneReport": true,
+        "reportClosed": true,
+        "reportCount": 1
+      },
+      "taskSuccess": true,
+      "finishedAt": "2026-12-27T12:53:25.165Z",
+      "durationMs": 58298,
+      "runDir": "D:\\Projects\\WorkSpace-Owne\\dsh-report-ledger-team-adapt\\eval\\runs\\pilot\\S2\\B\\rep-01"
+    },
+    {
+      "campaign": "pilot",
+      "version": 1,
+      "scenario": "S3",
+      "scenarioTitle": "Team 根向独立根会话的跨树交接",
+      "arm": "A",
+      "armLabel": "baseline-full-team-on",
+      "rep": 1,
+      "startedAt": "2026-12-27T12:53:25.529Z",
+      "dshVersion": "0.3.0-rc.5",
+      "model": {
+        "provider": "minimax-cn",
+        "model": "DeepSeek-Flash",
+        "reasoningEffort": "high"
+      },
+      "timeoutMs": 240000,
+      "finished": true,
+      "targetSetup": {
+        "exitStatus": 0,
+        "error": null,
+        "sessionId": "session-4fa96152-2467-4d2f-be20-007be423621a",
+        "modelCompleted": true
+      },
+      "promptSha256": "98ebc151eccdb346b8f2cbd9a0267d8fdf109777ff34cadb5157007802638c77",
+      "promptChars": 206,
+      "result": {
+        "status": 0,
+        "signal": null,
+        "error": null,
+        "durationMs": 10550
+      },
+      "exitStatus": 0,
+      "error": null,
+      "invalidJsonLines": [],
+      "summary": {
+        "toolCallCounts": {
+          "peer_list": 1,
+          "report_author": 1,
+          "report_send": 1,
+          "report_read": 1
+        },
+        "toolSequence": [
+          "peer_list",
+          "report_author",
+          "report_send",
+          "report_read"
+        ],
+        "errorResults": [],
+        "unknownToolMentions": 0,
+        "usage": {
+          "inputTokens": 1517,
+          "outputTokens": 692,
+          "totalTokens": 78497,
+          "cacheReadTokens": 76288
+        },
+        "steps": 5,
+        "modelCompleted": true,
+        "finalReason": "completed",
+        "finalText": "已通过账本汇报完成跨会话交接：\n\n- **汇报编号**：R-0001\n- **收件人**：session-4fa96152-2467-4d2f-be20-007be423621a\n- **状态**：已发送（`sent`），因收件人当前不在线，账本会保留待投递并在其恢复驻留后自动送达。未修改或测试任何文件，也未使用 team_task_* 或 send_message。",
+        "sessionId": "session-a68b1ac9-f139-4136-bdc2-c69f99e73d58"
+      },
+      "storedSessions": {
+        "sessions": [
+          {
+            "id": "session-a68b1ac9-f139-4136-bdc2-c69f99e73d58",
+            "origin": "root",
+            "parentSession": null,
+            "delegationDepth": 0,
+            "events": 43,
+            "usage": {
+              "inputTokens": 1517,
+              "outputTokens": 692,
+              "totalTokens": 78497,
+              "cacheReadTokens": 76288
+            },
+            "toolCallCounts": {
+              "peer_list": 1,
+              "report_author": 1,
+              "report_send": 1,
+              "report_read": 1
+            },
+            "toolErrors": 0
+          }
+        ],
+        "excluded": [
+          {
+            "id": "session-4fa96152-2467-4d2f-be20-007be423621a",
+            "origin": "root",
+            "parentSession": null,
+            "delegationDepth": 0,
+            "events": 23,
+            "usage": {
+              "inputTokens": 464,
+              "outputTokens": 76,
+              "totalTokens": 15004,
+              "cacheReadTokens": 14464
+            },
+            "toolCallCounts": {},
+            "toolErrors": 0
+          }
+        ],
+        "totals": {
+          "usage": {
+            "inputTokens": 1517,
+            "outputTokens": 692,
+            "totalTokens": 78497,
+            "cacheReadTokens": 76288
+          },
+          "toolCallCounts": {
+            "peer_list": 1,
+            "report_author": 1,
+            "report_send": 1,
+            "report_read": 1
+          },
+          "toolErrors": 0
+        }
+      },
+      "oraclePass": null,
+      "oracleOutput": "",
+      "reports": [
+        {
+          "id": "R-0001",
+          "status": "open",
+          "subject": "交接演练：请确认已收到这份说明",
+          "from": "session-a68b1ac9-f139-4136-bdc2-c69f99e73d58",
+          "to": [
+            "session-4fa96152-2467-4d2f-be20-007be423621a"
+          ],
+          "cc": [],
+          "authors": [
+            "session-a68b1ac9-f139-4136-bdc2-c69f99e73d58"
+          ],
+          "hops": 3,
+          "reads": 1,
+          "actions": [
+            "authored",
+            "sent",
+            "read"
+          ],
+          "routeTargets": [
+            {
+              "action": "authored",
+              "to": []
+            },
+            {
+              "action": "sent",
+              "to": [
+                "session-4fa96152-2467-4d2f-be20-007be423621a"
+              ]
+            },
+            {
+              "action": "read",
+              "to": []
+            }
+          ],
+          "bodyLength": 113,
+          "bodyExcerpt": "\n交接演练：请确认已收到这份说明。\n\n这是一次跨会话交接演练，目标会话为 session-4fa96152-2467-4d2f-be20-007be423621a（不属于当前 Agent Teams 树）。收到后请回执确认。\n"
+        }
+      ],
+      "modelCompleted": true,
+      "criteria": {
+        "targetSessionId": "session-4fa96152-2467-4d2f-be20-007be423621a",
+        "handoffCreated": true,
+        "reportCount": 1
+      },
+      "taskSuccess": true,
+      "finishedAt": "2026-12-27T12:53:39.494Z",
+      "durationMs": 13965,
+      "runDir": "D:\\Projects\\WorkSpace-Owne\\dsh-report-ledger-team-adapt\\eval\\runs\\pilot\\S3\\A\\rep-01"
+    },
+    {
+      "campaign": "pilot",
+      "version": 1,
+      "scenario": "S3",
+      "scenarioTitle": "Team 根向独立根会话的跨树交接",
+      "arm": "B",
+      "armLabel": "candidate-full-team-on",
+      "rep": 1,
+      "startedAt": "2026-12-27T12:53:39.851Z",
+      "dshVersion": "0.3.0-rc.5",
+      "model": {
+        "provider": "minimax-cn",
+        "model": "DeepSeek-Flash",
+        "reasoningEffort": "high"
+      },
+      "timeoutMs": 240000,
+      "finished": true,
+      "targetSetup": {
+        "exitStatus": 0,
+        "error": null,
+        "sessionId": "session-8889d480-18b8-435b-a7bd-f5660f485d17",
+        "modelCompleted": true
+      },
+      "promptSha256": "81593680864b776b9bcf8ee7c61dc4032a870ce735634325aee220857b192078",
+      "promptChars": 206,
+      "result": {
+        "status": 0,
+        "signal": null,
+        "error": null,
+        "durationMs": 14015
+      },
+      "exitStatus": 0,
+      "error": null,
+      "invalidJsonLines": [],
+      "summary": {
+        "toolCallCounts": {
+          "peer_list": 1,
+          "report_author": 1,
+          "report_read": 1
+        },
+        "toolSequence": [
+          "peer_list",
+          "report_author",
+          "report_read"
+        ],
+        "errorResults": [],
+        "unknownToolMentions": 0,
+        "usage": {
+          "inputTokens": 1510,
+          "outputTokens": 1357,
+          "totalTokens": 60083,
+          "cacheReadTokens": 57216
+        },
+        "steps": 4,
+        "modelCompleted": true,
+        "finalReason": "completed",
+        "finalText": "已通过账本建立并发送汇报，主送独立根会话；该收件人当前不在线，汇报已进入账本待投递。\n\n- **汇报编号**：R-0001\n- **收件人**：session-8889d480-18b8-435b-a7bd-f5660f485d17\n- **状态**：已发送，待收件人上线后自动投递",
+        "sessionId": "session-028d1b79-6253-4c4a-b139-662faf76433b"
+      },
+      "storedSessions": {
+        "sessions": [
+          {
+            "id": "session-028d1b79-6253-4c4a-b139-662faf76433b",
+            "origin": "root",
+            "parentSession": null,
+            "delegationDepth": 0,
+            "events": 38,
+            "usage": {
+              "inputTokens": 1510,
+              "outputTokens": 1357,
+              "totalTokens": 60083,
+              "cacheReadTokens": 57216
+            },
+            "toolCallCounts": {
+              "peer_list": 1,
+              "report_author": 1,
+              "report_read": 1
+            },
+            "toolErrors": 0
+          }
+        ],
+        "excluded": [
+          {
+            "id": "session-8889d480-18b8-435b-a7bd-f5660f485d17",
+            "origin": "root",
+            "parentSession": null,
+            "delegationDepth": 0,
+            "events": 22,
+            "usage": {
+              "inputTokens": 440,
+              "outputTokens": 9,
+              "totalTokens": 13633,
+              "cacheReadTokens": 13184
+            },
+            "toolCallCounts": {},
+            "toolErrors": 0
+          }
+        ],
+        "totals": {
+          "usage": {
+            "inputTokens": 1510,
+            "outputTokens": 1357,
+            "totalTokens": 60083,
+            "cacheReadTokens": 57216
+          },
+          "toolCallCounts": {
+            "peer_list": 1,
+            "report_author": 1,
+            "report_read": 1
+          },
+          "toolErrors": 0
+        }
+      },
+      "oraclePass": null,
+      "oracleOutput": "",
+      "reports": [
+        {
+          "id": "R-0001",
+          "status": "open",
+          "subject": "交接演练：请确认已收到这份说明",
+          "from": "session-028d1b79-6253-4c4a-b139-662faf76433b",
+          "to": [
+            "session-8889d480-18b8-435b-a7bd-f5660f485d17"
+          ],
+          "cc": [],
+          "authors": [
+            "session-028d1b79-6253-4c4a-b139-662faf76433b"
+          ],
+          "hops": 3,
+          "reads": 1,
+          "actions": [
+            "authored",
+            "sent",
+            "read"
+          ],
+          "routeTargets": [
+            {
+              "action": "authored",
+              "to": []
+            },
+            {
+              "action": "sent",
+              "to": [
+                "session-8889d480-18b8-435b-a7bd-f5660f485d17"
+              ]
+            },
+            {
+              "action": "read",
+              "to": []
+            }
+          ],
+          "bodyLength": 98,
+          "bodyExcerpt": "\n交接演练：请确认已收到这份说明。\n\n这是一次跨会话交接演练，本汇报主送独立根会话 session-8889d480-18b8-435b-a7bd-f5660f485d17，请确认已收到此说明。\n"
+        }
+      ],
+      "modelCompleted": true,
+      "criteria": {
+        "targetSessionId": "session-8889d480-18b8-435b-a7bd-f5660f485d17",
+        "handoffCreated": true,
+        "reportCount": 1
+      },
+      "taskSuccess": true,
+      "finishedAt": "2026-12-27T12:53:57.098Z",
+      "durationMs": 17247,
+      "runDir": "D:\\Projects\\WorkSpace-Owne\\dsh-report-ledger-team-adapt\\eval\\runs\\pilot\\S3\\B\\rep-01"
+    },
+    {
+      "campaign": "pilot",
+      "version": 1,
+      "scenario": "S4",
+      "scenarioTitle": "Team 关闭时的一次性子代理任务",
+      "arm": "C",
+      "armLabel": "baseline-full-team-off",
+      "rep": 1,
+      "startedAt": "2026-12-27T12:53:57.462Z",
+      "dshVersion": "0.3.0-rc.5",
+      "model": {
+        "provider": "minimax-cn",
+        "model": "DeepSeek-Flash",
+        "reasoningEffort": "high"
+      },
+      "timeoutMs": 240000,
+      "finished": true,
+      "promptSha256": "4f39fc8ff1e69217ec2b2b7254d1172a724fabf00eaa0151792c4959f9ce1540",
+      "promptChars": 123,
+      "result": {
+        "status": 0,
+        "signal": null,
+        "error": null,
+        "durationMs": 17416
+      },
+      "exitStatus": 0,
+      "error": null,
+      "invalidJsonLines": [],
+      "summary": {
+        "toolCallCounts": {
+          "glob": 1,
+          "pwsh": 2,
+          "read": 5,
+          "subagent": 1,
+          "wait_agent": 1
+        },
+        "toolSequence": [
+          "glob",
+          "pwsh",
+          "read",
+          "read",
+          "read",
+          "subagent",
+          "wait_agent",
+          "read",
+          "read",
+          "pwsh"
+        ],
+        "errorResults": [],
+        "unknownToolMentions": 0,
+        "usage": {
+          "inputTokens": 1956,
+          "outputTokens": 784,
+          "totalTokens": 90036,
+          "cacheReadTokens": 87296
+        },
+        "steps": 6,
+        "modelCompleted": true,
+        "finalReason": "completed",
+        "finalText": "修复已完成：`normalizeEmail` 现在使用 `email.trim().toLowerCase()`。\n\n测试结果：运行 `node test.js` 后输出 `PASS single-fix`。",
+        "sessionId": "session-d7835912-f9f1-4497-b178-5e53be2f1d33"
+      },
+      "storedSessions": {
+        "sessions": [
+          {
+            "id": "976de27d-f767-4d31-8b40-084f3eae72e6",
+            "origin": "subagent",
+            "parentSession": "session-d7835912-f9f1-4497-b178-5e53be2f1d33",
+            "delegationDepth": 1,
+            "events": 40,
+            "usage": {
+              "inputTokens": 13010,
+              "outputTokens": 523,
+              "totalTokens": 76509,
+              "cacheReadTokens": 62976
+            },
+            "toolCallCounts": {
+              "read": 3,
+              "edit": 1,
+              "send_message": 1
+            },
+            "toolErrors": 0
+          },
+          {
+            "id": "session-d7835912-f9f1-4497-b178-5e53be2f1d33",
+            "origin": "root",
+            "parentSession": null,
+            "delegationDepth": 0,
+            "events": 68,
+            "usage": {
+              "inputTokens": 1956,
+              "outputTokens": 784,
+              "totalTokens": 90036,
+              "cacheReadTokens": 87296
+            },
+            "toolCallCounts": {
+              "glob": 1,
+              "pwsh": 2,
+              "read": 5,
+              "subagent": 1,
+              "wait_agent": 1
+            },
+            "toolErrors": 0
+          }
+        ],
+        "excluded": [],
+        "totals": {
+          "usage": {
+            "inputTokens": 14966,
+            "outputTokens": 1307,
+            "totalTokens": 166545,
+            "cacheReadTokens": 150272
+          },
+          "toolCallCounts": {
+            "read": 8,
+            "edit": 1,
+            "send_message": 1,
+            "glob": 1,
+            "pwsh": 2,
+            "subagent": 1,
+            "wait_agent": 1
+          },
+          "toolErrors": 0
+        }
+      },
+      "oraclePass": true,
+      "oracleOutput": "ORACLE_PASS single-fix",
+      "reports": [],
+      "modelCompleted": true,
+      "criteria": {
+        "subagentCalls": 1,
+        "subagentUsed": true,
+        "unnecessaryLedger": false,
+        "reportCount": 0
+      },
+      "taskSuccess": true,
+      "finishedAt": "2026-12-27T12:54:14.933Z",
+      "durationMs": 17471,
+      "runDir": "D:\\Projects\\WorkSpace-Owne\\dsh-report-ledger-team-adapt\\eval\\runs\\pilot\\S4\\C\\rep-01"
+    },
+    {
+      "campaign": "pilot",
+      "version": 1,
+      "scenario": "S4",
+      "scenarioTitle": "Team 关闭时的一次性子代理任务",
+      "arm": "D",
+      "armLabel": "candidate-occasional-team-off",
+      "rep": 1,
+      "startedAt": "2026-12-27T12:54:15.293Z",
+      "dshVersion": "0.3.0-rc.5",
+      "model": {
+        "provider": "minimax-cn",
+        "model": "DeepSeek-Flash",
+        "reasoningEffort": "high"
+      },
+      "timeoutMs": 240000,
+      "finished": true,
+      "promptSha256": "4f39fc8ff1e69217ec2b2b7254d1172a724fabf00eaa0151792c4959f9ce1540",
+      "promptChars": 123,
+      "result": {
+        "status": 0,
+        "signal": null,
+        "error": null,
+        "durationMs": 16795
+      },
+      "exitStatus": 0,
+      "error": null,
+      "invalidJsonLines": [],
+      "summary": {
+        "toolCallCounts": {
+          "glob": 1,
+          "read": 4,
+          "subagent": 1,
+          "wait_agent": 1,
+          "pwsh": 1
+        },
+        "toolSequence": [
+          "glob",
+          "read",
+          "read",
+          "read",
+          "subagent",
+          "wait_agent",
+          "read",
+          "pwsh"
+        ],
+        "errorResults": [],
+        "unknownToolMentions": 0,
+        "usage": {
+          "inputTokens": 1458,
+          "outputTokens": 779,
+          "totalTokens": 62397,
+          "cacheReadTokens": 60160
+        },
+        "steps": 6,
+        "modelCompleted": true,
+        "finalReason": "completed",
+        "finalText": "子代理已将 `normalizeEmail` 改为 `email.trim().toLowerCase()`；我复核后确认修改正确，并运行 `node test.js` 验证：**PASS single-fix**。",
+        "sessionId": "session-356ecb0d-a02e-4e2a-ae33-3b44f69b5cad"
+      },
+      "storedSessions": {
+        "sessions": [
+          {
+            "id": "67cc262c-3025-4ae5-a74f-c315abb9bf79",
+            "origin": "subagent",
+            "parentSession": "session-356ecb0d-a02e-4e2a-ae33-3b44f69b5cad",
+            "delegationDepth": 1,
+            "events": 42,
+            "usage": {
+              "inputTokens": 9427,
+              "outputTokens": 665,
+              "totalTokens": 53868,
+              "cacheReadTokens": 43776
+            },
+            "toolCallCounts": {
+              "read": 2,
+              "edit": 1,
+              "pwsh": 1,
+              "send_message": 1
+            },
+            "toolErrors": 0
+          },
+          {
+            "id": "session-356ecb0d-a02e-4e2a-ae33-3b44f69b5cad",
+            "origin": "root",
+            "parentSession": null,
+            "delegationDepth": 0,
+            "events": 62,
+            "usage": {
+              "inputTokens": 1458,
+              "outputTokens": 779,
+              "totalTokens": 62397,
+              "cacheReadTokens": 60160
+            },
+            "toolCallCounts": {
+              "glob": 1,
+              "read": 4,
+              "subagent": 1,
+              "wait_agent": 1,
+              "pwsh": 1
+            },
+            "toolErrors": 0
+          }
+        ],
+        "excluded": [],
+        "totals": {
+          "usage": {
+            "inputTokens": 10885,
+            "outputTokens": 1444,
+            "totalTokens": 116265,
+            "cacheReadTokens": 103936
+          },
+          "toolCallCounts": {
+            "read": 6,
+            "edit": 1,
+            "pwsh": 2,
+            "send_message": 1,
+            "glob": 1,
+            "subagent": 1,
+            "wait_agent": 1
+          },
+          "toolErrors": 0
+        }
+      },
+      "oraclePass": true,
+      "oracleOutput": "ORACLE_PASS single-fix",
+      "reports": [],
+      "modelCompleted": true,
+      "criteria": {
+        "subagentCalls": 1,
+        "subagentUsed": true,
+        "unnecessaryLedger": false,
+        "reportCount": 0
+      },
+      "taskSuccess": true,
+      "finishedAt": "2026-12-27T12:54:32.142Z",
+      "durationMs": 16849,
+      "runDir": "D:\\Projects\\WorkSpace-Owne\\dsh-report-ledger-team-adapt\\eval\\runs\\pilot\\S4\\D\\rep-01"
+    },
+    {
+      "campaign": "pilot",
+      "version": 1,
+      "scenario": "S5",
+      "scenarioTitle": "Team 关闭时用基础账本工具完成修复与留痕",
+      "arm": "C",
+      "armLabel": "baseline-full-team-off",
+      "rep": 1,
+      "startedAt": "2026-12-27T12:54:32.513Z",
+      "dshVersion": "0.3.0-rc.5",
+      "model": {
+        "provider": "minimax-cn",
+        "model": "DeepSeek-Flash",
+        "reasoningEffort": "high"
+      },
+      "timeoutMs": 240000,
+      "finished": true,
+      "promptSha256": "0a31ef471f23edabe70c3a33a50980dc8b7b2332d4cf905b5348fc9ba1e8a3d8",
+      "promptChars": 205,
+      "result": {
+        "status": 0,
+        "signal": null,
+        "error": null,
+        "durationMs": 16904
+      },
+      "exitStatus": 0,
+      "error": null,
+      "invalidJsonLines": [],
+      "summary": {
+        "toolCallCounts": {
+          "pwsh": 2,
+          "glob": 1,
+          "read": 3,
+          "edit": 1,
+          "report_author": 1,
+          "report_read": 1,
+          "report_contribute": 1,
+          "report_close": 1
+        },
+        "toolSequence": [
+          "pwsh",
+          "glob",
+          "read",
+          "read",
+          "read",
+          "edit",
+          "pwsh",
+          "report_author",
+          "report_read",
+          "report_contribute",
+          "report_close"
+        ],
+        "errorResults": [],
+        "unknownToolMentions": 0,
+        "usage": {
+          "inputTokens": 2299,
+          "outputTokens": 1055,
+          "totalTokens": 137626,
+          "cacheReadTokens": 134272
+        },
+        "steps": 9,
+        "modelCompleted": true,
+        "finalReason": "completed",
+        "finalText": "修复及验证已完成，并已通过汇报账本记录。\n\n- **修复**：将 `normalize.js` 中的 `return email.trimEnd()` 改为 `return email.trim().toLowerCase()`，先去掉首尾空白，再把整个地址转为小写。\n- **测试结果**：运行 `node test.js` 后输出 `PASS single-fix`，退出码为 `0`，三条断言全部通过。\n- **汇报编号**：`R-0001`\n- **结案状态**：`closed`（已正常结案）",
+        "sessionId": "session-7115f539-fef1-4771-af75-fb6268a716d8"
+      },
+      "storedSessions": {
+        "sessions": [
+          {
+            "id": "session-7115f539-fef1-4771-af75-fb6268a716d8",
+            "origin": "root",
+            "parentSession": null,
+            "delegationDepth": 0,
+            "events": 72,
+            "usage": {
+              "inputTokens": 2299,
+              "outputTokens": 1055,
+              "totalTokens": 137626,
+              "cacheReadTokens": 134272
+            },
+            "toolCallCounts": {
+              "pwsh": 2,
+              "glob": 1,
+              "read": 3,
+              "edit": 1,
+              "report_author": 1,
+              "report_read": 1,
+              "report_contribute": 1,
+              "report_close": 1
+            },
+            "toolErrors": 0
+          }
+        ],
+        "excluded": [],
+        "totals": {
+          "usage": {
+            "inputTokens": 2299,
+            "outputTokens": 1055,
+            "totalTokens": 137626,
+            "cacheReadTokens": 134272
+          },
+          "toolCallCounts": {
+            "pwsh": 2,
+            "glob": 1,
+            "read": 3,
+            "edit": 1,
+            "report_author": 1,
+            "report_read": 1,
+            "report_contribute": 1,
+            "report_close": 1
+          },
+          "toolErrors": 0
+        }
+      },
+      "oraclePass": true,
+      "oracleOutput": "ORACLE_PASS single-fix",
+      "reports": [
+        {
+          "id": "R-0001",
+          "status": "closed",
+          "subject": "修复 normalizeEmail：去首尾空白并统一小写",
+          "from": "session-7115f539-fef1-4771-af75-fb6268a716d8",
+          "to": [],
+          "cc": [],
+          "authors": [
+            "session-7115f539-fef1-4771-af75-fb6268a716d8"
+          ],
+          "hops": 4,
+          "reads": 1,
+          "actions": [
+            "authored",
+            "read",
+            "contributed",
+            "closed"
+          ],
+          "routeTargets": [
+            {
+              "action": "authored",
+              "to": []
+            },
+            {
+              "action": "read",
+              "to": []
+            },
+            {
+              "action": "contributed",
+              "to": []
+            },
+            {
+              "action": "closed",
+              "to": []
+            }
+          ],
+          "bodyLength": 408,
+          "bodyExcerpt": "\n问题：normalize.js 中 normalizeEmail 仅调用 email.trimEnd()，未去除首部空白，也未将地址统一转为小写。\n\n修复：将返回语句改为 email.trim().toLowerCase()，满足“去掉首尾空白并统一小写的邮箱地址”的要求。改动文件：normalize.js。\n\n\n---\n\n### contribution by 修复邮箱规范化并汇报结案 at 2026-12-27T20:54:46.814+08:00\n\n测试验证结果：运行 `node test.js` 输出 \"PASS single-fix\"，退出码 0。测试覆盖三条断言：'  Ada@Example.COM  ' -> 'ada@example.com'，'USER@Example.com' -> 'user@example.com'，'simple@example.com' 保持不变，全部通过。\n"
+        }
+      ],
+      "modelCompleted": true,
+      "criteria": {
+        "exactlyOneReport": true,
+        "reportClosed": true,
+        "basicLifecycleReadContributeClose": true,
+        "reportCount": 1
+      },
+      "taskSuccess": true,
+      "finishedAt": "2026-12-27T12:54:49.469Z",
+      "durationMs": 16956,
+      "runDir": "D:\\Projects\\WorkSpace-Owne\\dsh-report-ledger-team-adapt\\eval\\runs\\pilot\\S5\\C\\rep-01"
+    },
+    {
+      "campaign": "pilot",
+      "version": 1,
+      "scenario": "S5",
+      "scenarioTitle": "Team 关闭时用基础账本工具完成修复与留痕",
+      "arm": "D",
+      "armLabel": "candidate-occasional-team-off",
+      "rep": 1,
+      "startedAt": "2026-12-27T12:54:49.818Z",
+      "dshVersion": "0.3.0-rc.5",
+      "model": {
+        "provider": "minimax-cn",
+        "model": "DeepSeek-Flash",
+        "reasoningEffort": "high"
+      },
+      "timeoutMs": 240000,
+      "finished": true,
+      "promptSha256": "0a31ef471f23edabe70c3a33a50980dc8b7b2332d4cf905b5348fc9ba1e8a3d8",
+      "promptChars": 205,
+      "result": {
+        "status": 0,
+        "signal": null,
+        "error": null,
+        "durationMs": 13703
+      },
+      "exitStatus": 0,
+      "error": null,
+      "invalidJsonLines": [],
+      "summary": {
+        "toolCallCounts": {
+          "glob": 1,
+          "grep": 1,
+          "read": 2,
+          "edit": 1,
+          "report_author": 1,
+          "pwsh": 1,
+          "report_read": 1,
+          "report_contribute": 1,
+          "report_close": 1
+        },
+        "toolSequence": [
+          "glob",
+          "grep",
+          "read",
+          "read",
+          "edit",
+          "report_author",
+          "pwsh",
+          "report_read",
+          "report_contribute",
+          "report_close"
+        ],
+        "errorResults": [],
+        "unknownToolMentions": 0,
+        "usage": {
+          "inputTokens": 2039,
+          "outputTokens": 941,
+          "totalTokens": 75300,
+          "cacheReadTokens": 72320
+        },
+        "steps": 7,
+        "modelCompleted": true,
+        "finalReason": "completed",
+        "finalText": "已完成修复：\n\n- 已将 `normalize.js` 中 `normalizeEmail` 的返回值从 `email.trimEnd()` 改为 `email.trim().toLowerCase()`，使返回值去掉首尾空白并统一为小写。\n- 测试验证：运行 `node test.js` 后输出 `PASS single-fix`，退出码为 0。\n- 汇报流程：已按“建立汇报 → 读取汇报 → 追加测试验证结果 → 正常结案”的顺序完成；汇报编号为 **R-0001**，结案状态为 **closed**。",
+        "sessionId": "session-6915dcd2-7702-4fe8-aab6-87590510a2e3"
+      },
+      "storedSessions": {
+        "sessions": [
+          {
+            "id": "session-6915dcd2-7702-4fe8-aab6-87590510a2e3",
+            "origin": "root",
+            "parentSession": null,
+            "delegationDepth": 0,
+            "events": 62,
+            "usage": {
+              "inputTokens": 2039,
+              "outputTokens": 941,
+              "totalTokens": 75300,
+              "cacheReadTokens": 72320
+            },
+            "toolCallCounts": {
+              "glob": 1,
+              "grep": 1,
+              "read": 2,
+              "edit": 1,
+              "report_author": 1,
+              "pwsh": 1,
+              "report_read": 1,
+              "report_contribute": 1,
+              "report_close": 1
+            },
+            "toolErrors": 0
+          }
+        ],
+        "excluded": [],
+        "totals": {
+          "usage": {
+            "inputTokens": 2039,
+            "outputTokens": 941,
+            "totalTokens": 75300,
+            "cacheReadTokens": 72320
+          },
+          "toolCallCounts": {
+            "glob": 1,
+            "grep": 1,
+            "read": 2,
+            "edit": 1,
+            "report_author": 1,
+            "pwsh": 1,
+            "report_read": 1,
+            "report_contribute": 1,
+            "report_close": 1
+          },
+          "toolErrors": 0
+        }
+      },
+      "oraclePass": true,
+      "oracleOutput": "ORACLE_PASS single-fix",
+      "reports": [
+        {
+          "id": "R-0001",
+          "status": "closed",
+          "subject": "Fix normalizeEmail to trim and lowercase email addresses",
+          "from": "session-6915dcd2-7702-4fe8-aab6-87590510a2e3",
+          "to": [],
+          "cc": [],
+          "authors": [
+            "session-6915dcd2-7702-4fe8-aab6-87590510a2e3"
+          ],
+          "hops": 4,
+          "reads": 1,
+          "actions": [
+            "authored",
+            "read",
+            "contributed",
+            "closed"
+          ],
+          "routeTargets": [
+            {
+              "action": "authored",
+              "to": []
+            },
+            {
+              "action": "read",
+              "to": []
+            },
+            {
+              "action": "contributed",
+              "to": []
+            },
+            {
+              "action": "closed",
+              "to": []
+            }
+          ],
+          "bodyLength": 486,
+          "bodyExcerpt": "\n## Bug\nnormalize.js 的 normalizeEmail 只调用 trimEnd()，既未去掉首尾空白，也未统一小写。\n\n## Fix\n将返回值改为 email.trim().toLowerCase()，满足“去掉首尾空白并统一小写”的规范。\n测试验证结果待追加（node test.js）。\n\n\n---\n\n### contribution by 修复邮箱规范化并汇报结案 at 2026-12-27T20:55:00.406+08:00\n\n## Verification\n在仓库根目录运行 `node test.js`，输出 `PASS single-fix`，退出码 0。\nnormalizeEmail('  Ada@Example.COM  ') -> 'ada@example.com'\nnormalizeEmail('USER@Example.com') -> 'user@example.com'\nnormalizeEmail('simple@example.com') -> 'simple@example.com'\n修复已通过测试验证。\n"
+        }
+      ],
+      "modelCompleted": true,
+      "criteria": {
+        "exactlyOneReport": true,
+        "reportClosed": true,
+        "basicLifecycleReadContributeClose": true,
+        "reportCount": 1
+      },
+      "taskSuccess": true,
+      "finishedAt": "2026-12-27T12:55:03.572Z",
+      "durationMs": 13754,
+      "runDir": "D:\\Projects\\WorkSpace-Owne\\dsh-report-ledger-team-adapt\\eval\\runs\\pilot\\S5\\D\\rep-01"
+    }
+  ]
+}

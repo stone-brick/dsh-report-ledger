@@ -20,7 +20,7 @@
 - 关掉 release 行 → 服务随它的 fiber 撤回，Cordis 连同 dev 行一起卸载：开发者模式仍然不可能脱离主 bundle 单独成为一个部署；
 - release 行保持启用，也意味着发布包的**浏览器半**继续被服务（`/plugins/dsh-report-ledger/client.js`）——开发者模式下同样有「汇报」标签页。
 
-宿主侧的配置（`announceToAgent`、`maxPeersPerAgent`、`worktree`）现在都属于 release 行，dev 行没有自己的 config；要用工作区功能，就在 profile 补丁里给 release 行加。
+宿主侧的配置（`announceToAgent`、`footprint`、`maxPeersPerAgent`、`worktree`）现在都属于 release 行，dev 行没有自己的 config；要用工作区功能，就在 profile 补丁里给 release 行加。
 
 **真正的门槛是仓库**：`installDevMode` 先看 `dev/agents.yml` 在不在，不在就返回空 disposer、什么都不注册。名单只在检出里、且不在 npm 包的 `files` 白名单里，加上附加包本身也不发布——所以装了 tarball 的部署拿不到开发代理，复刻仓库才可用。
 

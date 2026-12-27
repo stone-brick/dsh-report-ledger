@@ -46,6 +46,7 @@ import { realpathNormalize } from '@deepseek-ai/dsh-workspace'
 import type { AgentLike } from './report/deliver.ts'
 import { isDeliveryId, pendingTargets, type DeliveryState } from './report/deliver.ts'
 import { PARTNERSHIP_SECTION_ORDER, SECTION_ORDER, partnershipText, protocolText } from './report/guidance.ts'
+import { resolveFootprint, type Footprint } from './report/footprint.ts'
 import { listReports, readHops, readReport, reportPath } from './report/ledger.ts'
 import { resolveWorktree, type WorktreeConfig, type WorktreeRuntime } from './report/allocate.ts'
 import { buildWorktreeReport } from './report/maintenance.ts'
@@ -62,6 +63,17 @@ export interface Config {
    * Set false to keep prompts untouched.
    */
   announceToAgent?: boolean
+  /**
+   * Model-facing tool footprint for this deployment.
+   *
+   * `full` (default) preserves the complete ledger and peer tool surface.
+   * `occasional` registers only the seven basic report tools and serves a
+   * compact standalone protocol when Agent Teams is off. It is meant for
+   * deployments that rarely use more than one agent and works without enabling
+   * Agent Teams. The on-disk format, delivery and read-only browser views are
+   * the same under both footprints.
+   */
+  footprint?: Footprint
   /**
    * Cap on independent peer sessions one session may start. Peer creation is the
    * one capability here that adds live agents rather than records, so it is
@@ -1685,6 +1697,38 @@ export function apply(ctx: Context, config?: Config): void {
 }
 
 /**
+ * The slice of the host's optional Agent Teams service this plugin reads.
+ * Structural on purpose: a deployment without that package is supported, and
+ * an older host's missing service is simply a false answer.
+ */
+interface AgentTeamsLike {
+  isEnabled(caller: unknown): boolean
+}
+
+/**
+ * Whether the agent's live subagent tree has native Agent Teams enabled.
+ *
+ * The host service is read on every prompt assembly, so toggling Team mode
+ * reaches the next assembly without a plugin reload or a second event cache.
+ * Missing services, diagnostics without an agent, roots that are gone and a
+ * throwing provider all degrade to the standalone ledger contract. Prompt
+ * assembly must never fail because this optional integration is unavailable.
+ * @param ctx - plugin context used to read the optional service.
+ * @param context - the host's assembly context.
+ * @returns true only when the host positively reports Team mode for this agent.
+ */
+function teamsEnabledFor(ctx: Context, context: unknown): boolean {
+  try {
+    const agent = (context as { readonly agent?: unknown } | null | undefined)?.agent
+    if (agent === undefined || agent === null) return false
+    const teams = ctx.get('agentTeams') as Partial<AgentTeamsLike> | undefined
+    return typeof teams?.isEnabled === 'function' && teams.isEnabled(agent) === true
+  } catch {
+    return false
+  }
+}
+
+/**
  * Mount the host half — services, model tools, the delivery pump, the read endpoints
  * and the prompt sections — and hand the live services back.
  *
@@ -1697,6 +1741,8 @@ export function apply(ctx: Context, config?: Config): void {
  * @returns the live services, for a caller that mounts an extension on top.
  */
 export function mountHost(ctx: Context, config?: Config): HostHalf {
+  const worktree = resolveWorktree(config?.worktree)
+  const footprint = resolveFootprint(config?.footprint, worktree.enabled)
   const host = buildHost(ctx)
   const service = new ReportService(host, { outstandingContext: config?.announceToAgent !== false })
   const peers = new PeerService(buildPeerHost(ctx, host), config?.maxPeersPerAgent ?? DEFAULT_MAX_PEERS)
@@ -1718,9 +1764,7 @@ export function mountHost(ctx: Context, config?: Config): HostHalf {
     ctx.logger?.warn?.('report-ledger: worktree.reclaim is no longer supported and is ignored; '
       + 'checkouts are only removed by an explicit close with remove-if-clean.')
   }
-  const worktree = resolveWorktree(config?.worktree)
-
-  ctx.effect(() => registerReportTools(ctx, service, peers, worktree), 'report-ledger: model tools')
+  ctx.effect(() => registerReportTools(ctx, service, peers, worktree, footprint), 'report-ledger: model tools')
 
   // The delivery pump. A hand-off recorded while its recipient was absent stays
   // pending in the transfer path; this is where it finally lands. Failures are
@@ -1880,13 +1924,17 @@ export function mountHost(ctx: Context, config?: Config): HostHalf {
 
   if ((config?.announceToAgent ?? true) === false) return half
 
-  // The protocol is plain text, byte-identical for every agent in this
-  // deployment, so the shared part of the prompt stays a stable prefix in every
-  // scope. It is deployment-aware in exactly one place: a deployment without
-  // working trees must not advertise `report_lease` or the `worktree`
-  // parameters, because the tool schema list (the real gate) does not expose
-  // them and a model that only read the prose would probe a tool that is not
-  // there and get a bare `unknown tool`.
+  // Both sections are evaluated per assembly from stable facts only: worktree
+  // support, the deployment footprint and whether this agent's live root has
+  // native Agent Teams enabled. The optional host service is probed without a
+  // hard dependency; missing, absent or throwing providers mean "standalone".
+  // The text never includes live task counts, so agents in the same mode keep
+  // a stable, cache-friendly prompt prefix.
+  //
+  // The prose may not advertise tools the deployment does not register:
+  // `report_lease` and the `worktree` parameters exist only with worktrees, and
+  // `occasional` removes every advanced report/peer tool rather than promising
+  // a call that would end in `unknown tool`.
   // DSH 0.3 owns the numeric layout of prompt sections behind named orders;
   // TOOL_REPORT (2900, right after TOOL_SUBAGENT) is the anchor meant for the
   // report family. Older hosts without getSectionOrder fall back to the legacy
@@ -1900,19 +1948,25 @@ export function mountHost(ctx: Context, config?: Config): HostHalf {
     () => ctx.systemPrompt.section({
       name: 'plugin:report-ledger',
       order: protocolOrder,
-      text: protocolText(worktree.enabled),
+      text: (context) => protocolText(worktree.enabled, {
+        footprint,
+        teams: teamsEnabledFor(ctx, context),
+      }),
     }),
     'report-ledger: protocol section',
   )
 
-  // The partnership contract is evaluated per assembly: a delegated agent must
-  // learn that it is a long-lived collaborator rather than a one-shot function,
-  // and must receive its parent's session id or it cannot report upward at all.
+  // The partnership contract is evaluated per assembly too: the footprint and
+  // native Team mode select its variant, and a delegated child receives its
+  // parent's session id wherever a genuine ledger hand-off can target it.
   ctx.effect(
     () => ctx.systemPrompt.section({
       name: 'plugin:report-ledger:partnership',
       order: partnershipOrder,
-      text: partnershipText,
+      text: (context) => partnershipText(context, {
+        footprint,
+        teams: teamsEnabledFor(ctx, context),
+      }),
     }),
     'report-ledger: partnership section',
   )

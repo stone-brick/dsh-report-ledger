@@ -12,9 +12,12 @@
  *    detect but facts to hold: delivery, authority, reopening, reconciliation.
  *  - {@link partnershipText} is evaluated per assembly because the partnership
  *    contract has to address two different readers: an agent that delegates, and
- *    an agent that was delegated to. The second one needs to know it is a
- *    long-lived partner with a durable session rather than a one-shot function,
- *    and it needs its parent's session id to report upward at all.
+ *    an agent that was delegated to. It also selects the compact contract for an
+ *    `occasional` deployment and for a tree running native Agent Teams.
+ *  - {@link protocolText} keeps the full standalone protocol as the default for
+ *    every existing deployment. A deployment can opt into the compact
+ *    `occasional` tool set, and a root whose native Agent Teams mode is on gets a
+ *    short companion contract that hands in-tree task tracking back to the host.
  *
  * Role is decided synchronously from the session header
  * (`origin: 'subagent'` / a non-zero `delegationDepth`), which is durable and
@@ -25,6 +28,7 @@
 
 import type {} from '@deepseek-ai/dsh-agent'
 import type { AssembleContext } from '@deepseek-ai/dsh-system-prompt'
+import type { Footprint } from './footprint.ts'
 
 /** Fallback order of the protocol section on hosts without named prompt-section orders. */
 export const SECTION_ORDER = 200
@@ -103,15 +107,89 @@ const PROTOCOL_RULES = [
 export const PROTOCOL = [PROTOCOL_HEAD, WORKTREE_ENABLED, PROTOCOL_RULES].join('\n\n')
 
 /**
+ * The ledger's role when native Agent Teams owns task coordination.
+ *
+ * This intentionally does not repeat the full standalone protocol. The native
+ * `team:policy` already tells every member how the board works; the ledger only
+ * has to say what it is still for, and which of its own rules survive there.
+ */
+const TEAM_PROTOCOL = [
+  '## Agent Teams 已开启：账本只做补充',
+  '',
+  '同一棵 subagent 树内的任务拆分、认领、依赖和完成，用原生 `team_task_*`、`send_message` 与成员完成通知；不要把普通子任务改写成账本汇报，也不要维护第二份任务状态。原生任务板不会主动唤醒成员；需要谁行动就用 `send_message`。',
+  '',
+  '账本只用于原生任务板和会话日志之外仍需保留的事：跨树或独立会话的交接、需要签收的交付、重要决策、长期可回查的记录，以及明确要求汇报的工作。需要时用 `report_author` 建账、用 `report_send` 交付；收到 `[report R-xxxx — addressed to you]` 摘要先 `report_read` 正文，再按需 `report_ack`、`report_contribute` 或 `report_close`。',
+  '',
+  '两边状态独立：原生任务 completed 不等于账本结案，账本结案也不改变原生任务。只有发起者或共写者能结案，结案时在 note 说明完成了什么；其他汇报规则仍按各自工具描述执行。收件方不在线不是错误，投递会留在账本。',
+].join('\n')
+
+/** The ledger's own worktree rules remain in force only when that feature is on. */
+const TEAM_WORKTREE = '账本的 git 工作区不随 Agent Teams 自动分配：仍由 `report_author(worktree:true)` 为一份汇报申请独立检出，用 `report_lease` / `report_release` 认领和交还。Team 成员共享工作目录；独立的只有该汇报检出的工作目录与索引，config、hooks 和对象库仍共享。'
+
+/**
+ * The compact standalone protocol for deployments that rarely need more than
+ * one agent. It names only tools registered by `occasional`.
+ */
+const OCCASIONAL_PROTOCOL = [
+  '本机已安装 dsh-report-ledger（轻量预设）：为需要跨轮或跨会话留痕的工作提供基础汇报工具。',
+  '',
+  '## 什么时候用',
+  '',
+  '1. 只要一次性结果、不需要以后回查 → 直接用原生 `subagent`，不建账。',
+  '2. 工作跨轮，或需要对方回执、接手、留痕 → 先用 `peer_list` 找到收件人的 session id，再用 `report_author` 建一份汇报；收到摘要的收件方先 `report_read` 正文，不要只看摘要。',
+  '3. 怀疑另一个会话在同一仓库、端口或文件上做事 → 用 `report_list` 查相关汇报；有就用 `report_read` / `report_contribute` 接上，没有就在动手前建账说明。',
+  '4. 会话或网络中断后继续 → 先 `report_list` / `report_read` 对账，不要从头重做。',
+  '',
+  '基本闭环：`report_author` 开账 → `report_read` → `report_ack` 表示收到（事情仍在推进）→ `report_contribute` 追加进展 → 发起者或共写者用 `report_close` 结案（在 note 说明完成了什么、如何验证、还剩什么）。回执不是结案；需要把已有汇报交给另一会话时用 `report_send`。收件方不在线不是错误，投递由账本持有；不要反复重试。',
+  '',
+  '本预设只提供上述基础汇报工具，不提供同伴创建、工作区租约、移交或其他高级管理操作；不要假设它们存在。',
+].join('\n')
+
+/** Shared partnership contract while native Agent Teams owns the task board. */
+const TEAM_PARTNERSHIP = [
+  '## 你与其他代理的关系',
+  '',
+  '原生 Agent Teams 已在这棵树开启：任务归属与进展用原生任务板，普通协作消息用 `send_message`。账本不是第二块任务板，只在需要跨树交接、对外签收或长期回查时使用。',
+  '',
+  '- 收到 `[report R-xxxx — addressed to you]` 是持久交接：先 `report_read`，再按需回执、追加或结案。',
+  '- 原生任务完成不等于汇报结案；汇报结案也不会改变任务板。',
+].join('\n')
+
+/** Shared partnership contract for the compact standalone deployment. */
+const OCCASIONAL_PARTNERSHIP = [
+  '## 你与其他代理的关系',
+  '',
+  '交接用汇报，不要只用口信：汇报留在账本里，可回读、可审计。其他代理的会话可能在你结束本轮后继续存在。收到汇报先读；按需回执、追加或结案。',
+  '本部署是轻量预设，只提供基础汇报工具：它负责跨轮留痕，不负责调度成员或维护任务板。一次性结果直接返回即可。',
+].join('\n')
+
+/** Modes that can change the text an agent receives without reloading the plugin. */
+export interface GuidanceMode {
+  /** Deployment tool footprint; defaults to `full`. */
+  readonly footprint?: Footprint
+  /** Whether native Agent Teams is enabled for this agent's live root tree. */
+  readonly teams?: boolean
+}
+
+/**
  * The protocol for one deployment.
  *
- * Every agent in one deployment gets the same bytes, so the shared part of the
- * prompt stays a stable prefix in every scope; only the deployment's feature
- * set changes the working-tree paragraph.
+ * The text depends only on stable facts: the worktree setting, the deployment
+ * footprint, and whether the agent's tree has Team mode on. It contains no
+ * task counts or other turn-varying state, so every agent in the same mode
+ * sees the same bytes and the section remains cache-friendly.
  * @param worktreeEnabled - whether this deployment offers git checkouts.
+ * @param mode - footprint and live Agent Teams selection for this assembly.
  * @returns the section text.
  */
-export function protocolText(worktreeEnabled: boolean): string {
+export function protocolText(worktreeEnabled: boolean, mode: GuidanceMode = {}): string {
+  const footprint = mode.footprint ?? 'full'
+  if (mode.teams === true) {
+    const parts = [TEAM_PROTOCOL]
+    if (worktreeEnabled && footprint === 'full') parts.push(TEAM_WORKTREE)
+    return parts.join('\n\n')
+  }
+  if (footprint === 'occasional') return OCCASIONAL_PROTOCOL
   return [PROTOCOL_HEAD, worktreeEnabled ? WORKTREE_ENABLED : WORKTREE_DISABLED, PROTOCOL_RULES].join('\n\n')
 }
 
@@ -172,12 +250,52 @@ function delegatedBranch(parent: string | undefined): string {
   ].join('\n')
 }
 
+/** A native Team member does not duplicate ordinary subtasks into the ledger. */
+function teamDelegatedBranch(parent: string | undefined): string {
+  const ledgerLine = parent === undefined
+    ? '- 任务明确要求账本留痕时，可以把结论写进已有汇报或新建汇报；父会话 id 见你的运行上下文。'
+    : `- 任务明确要求账本留痕时，可以把结论写进已有汇报，或用 report_send 主送给父会话 ${parent}。`
+  return [
+    DELEGATED_HEADING,
+    '',
+    '- 你是原生团队树内的成员：用 team_task_* 认领和完成任务，结果按原生完成通知返回即可，不要为普通子任务主动建账。',
+    ledgerLine,
+    '- 收到发给你的汇报摘要时，先 report_read，再按汇报的约定处理。',
+  ].join('\n')
+}
+
+/** The occasional fallback keeps the parent address for genuine ledger hand-offs. */
+function occasionalDelegatedBranch(parent: string | undefined): string {
+  const parentLine = parent === undefined
+    ? '- 需要给父会话留下账本记录时，父会话 id 见你的运行上下文。'
+    : `- 需要给父会话留下账本记录时，用 report_send 主送到 ${parent}。`
+  return [
+    DELEGATED_HEADING,
+    '',
+    '- 你的会话可继续接受后续消息。普通任务按原生子代理机制返回结果即可；只有结果需要跨轮留存、明确要求汇报，或遇到阻塞与风险时，才用汇报留痕。',
+    parentLine,
+  ].join('\n')
+}
+
 /**
  * Build the partnership section text for one assembly.
  * @param context - the assembly context.
+ * @param mode - footprint and live Agent Teams selection for this assembly.
  * @returns the section text: the shared contract, plus the delegated-agent branch when it applies.
  */
-export function partnershipText(context: AssembleContext): string {
-  if (roleOf(context) === 'root') return PARTNERSHIP_COMMON
+export function partnershipText(context: AssembleContext, mode: GuidanceMode = {}): string {
+  const footprint = mode.footprint ?? 'full'
+  const delegated = roleOf(context) !== 'root'
+  if (mode.teams === true) {
+    return delegated
+      ? `${TEAM_PARTNERSHIP}\n\n${teamDelegatedBranch(parentOf(context))}`
+      : TEAM_PARTNERSHIP
+  }
+  if (footprint === 'occasional') {
+    return delegated
+      ? `${OCCASIONAL_PARTNERSHIP}\n\n${occasionalDelegatedBranch(parentOf(context))}`
+      : OCCASIONAL_PARTNERSHIP
+  }
+  if (!delegated) return PARTNERSHIP_COMMON
   return `${PARTNERSHIP_COMMON}\n\n${delegatedBranch(parentOf(context))}`
 }

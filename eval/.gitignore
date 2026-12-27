@@ -1,0 +1,5 @@
+# Generated evaluation inputs and raw evidence. The protocol, fixtures, harness
+# and curated report stay tracked; credential copies live only in ignored run homes.
+/work/
+/runs/
+/artifacts/

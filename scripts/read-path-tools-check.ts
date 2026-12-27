@@ -49,11 +49,11 @@ try {
   // Kept alive on purpose: the tool renders every child, including line B.
   void lineB
 
-  const captured = new Map<string, { name: string; execute(args: unknown, exec: unknown): Promise<string> }>()
+  const captured = new Map<string, { name: string; description: string; execute(args: unknown, exec: unknown): Promise<string> }>()
   const fakeCtx = {
     tools: {
       register(definition: unknown): () => void {
-        const entry = definition as { name: string; execute(args: unknown, exec: unknown): Promise<string> }
+        const entry = definition as { name: string; description: string; execute(args: unknown, exec: unknown): Promise<string> }
         captured.set(entry.name, entry)
         return () => {}
       },
@@ -81,6 +81,45 @@ try {
   const onRoot = await callTool('report_list', { thread: threadRoot.front.report })
   check('a thread requested from its root needs no "requested from" suffix',
     onRoot.startsWith(`thread ${threadRoot.front.report} (4 report(s))`), onRoot)
+
+  // ---- the occasional footprint is a deployment-level tool gate ------------
+  const lightCaptured = new Map<string, { name: string; description: string }>()
+  const lightCtx = {
+    tools: {
+      register(definition: unknown): () => void {
+        const entry = definition as { name: string; description: string }
+        lightCaptured.set(entry.name, entry)
+        return () => {}
+      },
+    },
+  }
+  registerReportTools(lightCtx, service, {
+    roster: async () => {
+      throw new Error('fixture: occasional must not hide discovery behind a registry call')
+    },
+  } as never, { enabled: false } as never, 'occasional')
+  const lightNames = [...lightCaptured.keys()].sort()
+  check('occasional registers exactly its eight tools',
+    lightNames.join() === ['peer_list', 'report_ack', 'report_author', 'report_close', 'report_contribute',
+      'report_list', 'report_read', 'report_send'].join(), lightNames.join())
+  const hiddenNames = ['report_amend', 'report_attention', 'report_cc', 'report_check', 'report_forward',
+    'report_handover', 'report_lease', 'report_release', 'report_transfer', 'peer_start', 'peer_wake']
+  const lightDescriptions = [...lightCaptured.values()].map((entry) => entry.description).join('\n')
+  check('occasional tool descriptions do not advertise a hidden tool',
+    hiddenNames.every((name) => !lightDescriptions.includes(name)),
+    hiddenNames.filter((name) => lightDescriptions.includes(name)).join(','))
+  check('occasional report_author still explains how to find the recipient',
+    lightDescriptions.includes('`peer_list`') && !lightDescriptions.includes('`peer_start`'))
+  check('peer_list is still registered read-only discovery in occasional',
+    lightCaptured.has('peer_list') && typeof lightCaptured.get('peer_list')?.description === 'string'
+      && lightCaptured.get('peer_list')?.description.includes('resident one receives a report immediately') === true)
+  // The retained tools still execute through their original definitions.
+  const lightRead = lightCaptured.get('report_read') as unknown as { execute(args: unknown, exec: unknown): Promise<string> }
+  const lightBody = await lightRead.execute({ report: threadRoot.front.report }, { agent: { id: 'session-a' } } as never)
+  check('a retained occasional read tool still returns the report', lightBody.includes('root body'), lightBody)
+  const fullNames = [...captured.keys()].sort()
+  check('omitting footprint keeps the pre-existing full tool surface', fullNames.includes('report_amend')
+    && fullNames.includes('peer_start') && fullNames.includes('report_cc'))
 } finally {
   try {
     await rm(root, { recursive: true, force: true })

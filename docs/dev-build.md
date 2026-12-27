@@ -5,7 +5,7 @@
 ```sh
 pnpm build        # 三个产物：lib/index.js（host 半）、lib/client.js（client 半）、
                   # dev/bundle/lib/index.js（开发者附加包，不发布、不在 files 白名单里）
-pnpm test         # 十九套确定性检查共 1352 项断言：账本内核与生命周期 143 + 提示词角色分流 96
+pnpm test         # 十九套确定性检查共 1397 项断言：账本内核与生命周期 143 + 提示词角色分流与适配 141
                   # + 投递幂等与送达诊断 53 + 冷启动点名 19 + attention 结构化提问 33 + 开发者名册 53 + 开发者归档 29
                   # + 退役交接 30
                   # + 读路径（前缀读/签名缓存/单趟投递/正文窗口与大纲/线程视图/时间戳与 created）114
@@ -20,7 +20,7 @@ pnpm test         # 十九套确定性检查共 1352 项断言：账本内核与
                   # + 两界面共选（画布 ↔ 汇报列表：悬停来源/打开状态/标签点击/折叠到 More 菜单）16
                   # + 宿主桌面打开（可用性/应用列表/默认·指定·reveal/失败降级/0.3 desktopFiles 优先与 0.2 session 回落）15
                   #（不需要 DSH，不触碰真实账本，不启动服务器；worktree 相关的四套会在临时目录里建真仓库）
-pnpm test:tools   # 工作区工具面 + 宿主接线 + 同伴名册 + 读路径工具面 289 项（84 + 82 + 117 + 6）—— 只能在有官方包层的地方跑，见下
+pnpm test:tools   # 工作区工具面 + 宿主接线 + 同伴名册 + 读路径工具面 312 项（84 + 99 + 117 + 12）—— 只能在有官方包层的地方跑，见下
 pnpm typecheck    # 对部署中的 harness 类型做全量类型检查
 pnpm check        # 以上三者的合并，也就是完整的本地门禁
 ```
@@ -71,7 +71,7 @@ package.json 里声明**的包：本机靠 `node_modules/@deepseek-ai` 的 junct
 
 ⚠️ **开发者模式只有检出能开**：`dev/agents.yml` 不在 `files` 白名单里，npm / tgz / git 装出来的包没有名册；附加包即使被复制到别处，它也只能去注入 release 行发布的 `reportLedger` 服务，而 `installDevMode` 找不到名册就只返回空 disposer——dev 工具一个都不注册。这是设计，不是故障（见 [开发者模式](dev-agents.md)）。
 
-宿主侧配置（`announceToAgent`、`maxPeersPerAgent`、`worktree`）属于 release 行；dev 行没有 config。补丁**替换整段 config**，所以想让开发者模式带工作区功能，就在 profile 补丁里给 `report-ledger` 行补上（连同 `announceToAgent` 一起写全）。
+宿主侧配置（`announceToAgent`、`footprint`、`maxPeersPerAgent`、`worktree`）属于 release 行；dev 行没有 config。补丁**替换整段 config**，所以想让开发者模式带工作区功能，就在 profile 补丁里给 `report-ledger` 行补上（连同 `announceToAgent`、`footprint` 一起写全）。
 
 ## 开发回路
 

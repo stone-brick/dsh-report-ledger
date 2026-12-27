@@ -16,6 +16,7 @@
 
 import { defineTool } from '@deepseek-ai/dsh-tools'
 import { assetsOf, mentions, type SessionAssets } from './assets.ts'
+import { OCCASIONAL_TOOLS, type Footprint } from './footprint.ts'
 import { listReports, readHops, readReport } from './ledger.ts'
 import type { ReportFrontMatter, RouteHop } from './types.ts'
 import type { WorktreeRuntime } from './allocate.ts'
@@ -409,6 +410,9 @@ async function startPeerOnReport(
  * @param ctx - the plugin context (`tools` injected).
  * @param service - the report service backing the tools.
  * @param peers - the peer service backing discovery and creation.
+ * @param worktree - resolved working-tree deployment support.
+ * @param footprint - deployment footprint; `occasional` registers only the basic
+ *   report loop and omits advanced lifecycle, peer and worktree tools.
  * @returns a disposer removing every registration.
  */
 export function registerReportTools(
@@ -416,12 +420,22 @@ export function registerReportTools(
   service: ReportService,
   peers: PeerService,
   worktree: WorktreeRuntime,
+  footprint: Footprint = 'full',
 ): () => void {
   const disposers: (() => void)[] = []
+  const occasional = footprint === 'occasional'
+  const register = (definition: { name: string }): (() => void) => {
+    if (occasional && !(OCCASIONAL_TOOLS as readonly string[]).includes(definition.name)) {
+      return () => {}
+    }
+    return ctx.tools.register(definition)
+  }
 
-  disposers.push(ctx.tools.register(defineTool({
+  disposers.push(register(defineTool({
     name: 'report_author',
-    description: 'Use this when the work you hand to another session spans turns — the recipient must acknowledge it, take over, or someone must be able to trace it later: write the report first, then delegate with `subagent` / `peer_start`, taking recipient ids from `peer_list`. For a one-shot sub-task whose result you just need back, `subagent` alone is the right tool and no report is needed. A report carries a front-matter digest (subject, recipients, authors, hop count) that travels cheaply, while its body stays in the ledger and is opened on demand. Use this instead of a bare message whenever the content should still be findable later: a long task, a hand-off to a teammate, a status the requester will want to trace. `to` addresses recipients (they are woken); `cc` copies them quietly. Set `parent` to the report you are answering so the two are linked.',
+    description: occasional
+      ? 'Use this when the work you hand to another session spans turns — the recipient must acknowledge it, take over, or someone must be able to trace it later: write the report first, then delegate with `subagent`, taking the recipient session id from `peer_list` or the session context. For a one-shot sub-task whose result you just need back, `subagent` alone is the right tool and no report is needed. A report carries a front-matter digest (subject, recipients, authors, hop count) that travels cheaply, while its body stays in the ledger and is opened on demand. Use this instead of a bare message whenever the content should still be findable later: a long task, a hand-off to a teammate, a status the requester will want to trace. `to` addresses recipients (they are woken); `cc` copies them quietly. Set `parent` to the report you are answering so the two are linked.'
+      : 'Use this when the work you hand to another session spans turns — the recipient must acknowledge it, take over, or someone must be able to trace it later: write the report first, then delegate with `subagent` / `peer_start`, taking recipient ids from `peer_list`. For a one-shot sub-task whose result you just need back, `subagent` alone is the right tool and no report is needed. A report carries a front-matter digest (subject, recipients, authors, hop count) that travels cheaply, while its body stays in the ledger and is opened on demand. Use this instead of a bare message whenever the content should still be findable later: a long task, a hand-off to a teammate, a status the requester will want to trace. `to` addresses recipients (they are woken); `cc` copies them quietly. Set `parent` to the report you are answering so the two are linked.',
     parameters: {
       subject: { type: 'string', required: true, description: 'One line naming what this report is about.' },
       body: { type: 'string', required: true, description: 'The report content — findings, decisions, evidence, and what you need next.' },
@@ -472,7 +486,7 @@ export function registerReportTools(
     },
   })))
 
-  disposers.push(ctx.tools.register(defineTool({
+  disposers.push(register(defineTool({
     name: 'report_contribute',
     description: 'Use this when a report already exists — someone else opened it, or you opened it earlier — and you need to add a section of your own. Every round of a multi-round discussion belongs here: each contributor appends without overwriting the others, and the contribution is recorded as a hop so the path shows who wrote what and when. Open a new report only for a milestone that starts a new stage.',
     parameters: {
@@ -488,7 +502,7 @@ export function registerReportTools(
     },
   })))
 
-  disposers.push(ctx.tools.register(defineTool({
+  disposers.push(register(defineTool({
     name: 'report_send',
     description: 'Use this when an existing report must reach more agents and wake them — reporting upward to the agent that asked for it, or dispatching downward to one that must act on it. A recipient that is not currently resident is not an error: the hand-off is held in the ledger and delivered automatically when that session becomes resident again.',
     parameters: {
@@ -504,7 +518,7 @@ export function registerReportTools(
     },
   })))
 
-  disposers.push(ctx.tools.register(defineTool({
+  disposers.push(register(defineTool({
     name: 'report_cc',
     description: 'Copy a report to further recipients without waking them. Use it to keep a peer, a sibling agent, or an upstream owner informed about work they are not being asked to act on. The copy is recorded on the transfer path, so the ledger always shows who holds a copy of what.',
     parameters: {
@@ -520,7 +534,7 @@ export function registerReportTools(
     },
   })))
 
-  disposers.push(ctx.tools.register(defineTool({
+  disposers.push(register(defineTool({
     name: 'report_forward',
     description: 'Pass an existing report onward to another agent, or duplicate it into another thread. `mode: "forward"` addresses the new recipients and wakes them, keeping the original author and history intact; `mode: "copy"` records a duplication to recipients who should hold it as reference without being woken. Both record the onward hop, so the full route including copies stays auditable.',
     parameters: {
@@ -537,7 +551,7 @@ export function registerReportTools(
     },
   })))
 
-  disposers.push(ctx.tools.register(defineTool({
+  disposers.push(register(defineTool({
     name: 'report_read',
     description: 'Use this when a digest told you a report exists and you need the substance before acting — never act on a digest alone. Read one report: its digest, its COMPLETE transfer path (every hop with actor and time, any recipient the report is still owed to, and who holds a copy), and its body. A body over 8000 characters comes back as a head-and-tail excerpt with a derived outline (line-numbered headings, newest sections included) instead of a head that hides them; pass offset/limit to fetch any range by body line, which is the unit the outline prints. Reading is itself recorded — as a `read` hop, counted in `reads` as well as in `hops`; a look is an audit fact and not activity, so the work signal is `hops - reads` and `last` never lands on a glance. The path opens with a per-action tally, so "how much of this was reading" never needs a pass over the ledger by hand.',
     parameters: {
@@ -555,7 +569,7 @@ export function registerReportTools(
     },
   })))
 
-  disposers.push(ctx.tools.register(defineTool({
+  disposers.push(register(defineTool({
     name: 'report_list',
     description: 'Use this when you need a report id, or to check whether another session is already working on the same thing (filter by `task` or `worktree`) before you start. It lists report digests only — no bodies — so it is the cheap way to survey a long-running collaboration. Filter by `session` to see every report that touches one agent (authored, addressed, copied, or contributed to), by `status`, or by `task` to pull up one collaboration across every session it touched. The task label is matched case-insensitively and partially, so "payments" finds "payments-rework". `worktree` matches a working tree the report is or was bound to, by branch or path — a binding outlives a release, so this includes former leases. `attention: true` keeps only reports with an open question (someone is waiting on an answer). Pass `thread` with a report id instead to list the report\'s whole line — the root found by following `parent`, then every descendant by `children` — indented, with the requested report marked; that is the one call that answers "is this piece of work finished as a whole". `thread` is a selector, not a filter: call it alone. Use the listing to find the report id you need before reading it, or to check what a teammate is still waiting on.',
     parameters: {
@@ -628,7 +642,7 @@ export function registerReportTools(
     },
   })))
 
-  disposers.push(ctx.tools.register(defineTool({
+  disposers.push(register(defineTool({
     name: 'report_check',
     description: 'Check whether each report\'s digest still agrees with its transfer path — read-only: nothing is written and no hop is recorded. The front matter is a cache of the append-only path, so a crash between a hop and the digest rewrite, a hand edit, or a version that changed what the digest derives can leave a report whose counters, recipients or co-authors no longer match its history. Omit `report` to sweep the whole ledger (one stat plus one sidecar read per report); pass it to check one. Each disagreement is printed as `stored -> derived`; a record that cannot be parsed or read is reported as `could not be checked` rather than silently omitted. `status` is state, not a projection of the transfer path (an ack after a close does not reopen), so this check does not compare it. `delivery: true` adds a second, read-only pass over the recipients\' own inboxes and session histories: absent (not resident, still held), inbox (arrived but no step has taken it), taken (in the history), stranded (the ledger recorded an arrival the session has no trace of), or unknown (no session persistence to verify with); a recipient whose delivery keeps failing at the host boundary is also listed as `failing`, with its attempt count, next retry and last error. Repair is deliberately NOT a tool: a sweep rewrites every digest, so it stays with the human who can see whether the ledger is being written right now (`pnpm repair`, optionally `--dry-run`).',
     parameters: {
@@ -674,7 +688,7 @@ export function registerReportTools(
     },
   })))
 
-  disposers.push(ctx.tools.register(defineTool({
+  disposers.push(register(defineTool({
     name: 'report_ack',
     description: 'Use this when you receive a report and want the sender to see that it landed — acknowledged, with an optional note — while the matter is still running. The hop is added to the transfer path and the report moves to `acked`, so the sender sees the loop closed rather than guessing whether the hand-off landed. This is not a conclusion: that is report_close.',
     parameters: {
@@ -689,7 +703,7 @@ export function registerReportTools(
     },
   })))
 
-  disposers.push(ctx.tools.register(defineTool({
+  disposers.push(register(defineTool({
     name: 'report_attention',
     description: 'Ask or withdraw the one question a report is waiting on — "方案 A 还是 B", "这段能不能合并", "谁负责 X". Any participant may do it (originator, co-author, addressed or copied recipient); a bystander may not. The question is derived state, not a lock: the report may keep moving, `report_list({ attention: true })` finds open ones, and closing the report withdraws it automatically (the question stays in the transfer path). Asking on a closed report reopens it. Omit `question` to withdraw the open one; supply `options` only when the asker wants to name the acceptable answers.',
     parameters: {
@@ -714,7 +728,7 @@ export function registerReportTools(
     },
   })))
 
-  disposers.push(ctx.tools.register(defineTool({
+  disposers.push(register(defineTool({
     name: 'report_close',
     description: 'Use this when the matter is actually finished and the ledger should stop treating it as live work. Closing is the OWNER\'s act, not a reader\'s: only the agent that opened the report or one of its co-authors may close it, and a refusal names who to ask. A report that never received a contribution cannot be closed without a note: the ending has to say what was done and how it was verified, or why nothing was written, because a silent close is exactly where work disappears. This is different from acknowledging: report_ack says "I have taken this in" while the matter is still running. Closing is not a lock — if anyone later contributes to, sends, copies, forwards, or amends a closed report it reopens automatically and records that, so a prematurely closed report can never silently swallow new work.',
     parameters: {
@@ -748,7 +762,7 @@ export function registerReportTools(
     },
   })))
 
-  disposers.push(ctx.tools.register(defineTool({
+  disposers.push(register(defineTool({
     name: 'report_release',
     description: 'Hand back a report\'s claim on its git checkout without concluding the report. Use it when the work in that checkout is done but the conversation is not: the checkout stays on disk exactly as you left it, and the claim — which is what stops another agent from taking the same branch — ends. A claim is released once; closing a report releases it too, so this is only needed while the report stays open.',
     parameters: {
@@ -787,7 +801,7 @@ export function registerReportTools(
   })))
 
   if (worktree.enabled) {
-    disposers.push(ctx.tools.register(defineTool({
+    disposers.push(register(defineTool({
       name: 'report_lease',
       description: 'Claim an EXISTING git checkout for a report — the counterpart to report_release. Use it to pick up a checkout that already exists: one a human made, one a previous report left behind, or one a report released earlier. A branch is held by exactly one live report at a time, so a competing claim is refused and the refusal names the holder and its authors. The branch is read from the checkout itself, so pass one only to require it.',
       parameters: {
@@ -813,7 +827,7 @@ export function registerReportTools(
     })))
   }
 
-  disposers.push(ctx.tools.register(defineTool({
+  disposers.push(register(defineTool({
     name: 'report_transfer',
     description: 'Move one hand-off the ledger is still holding from the session that owes it to another session. Use it when a recipient will never come back and the obligation must not sit unpaid forever: the delivery is still owed afterwards, just by someone else, and the transfer is recorded as a hop so the path shows both the session that handed it on and the one that took it. It is NOT itself an arrival: it moves the obligation, and the delivery is then attempted for the new holder (held if that session is absent). It does not invent an obligation that the path does not already hold. Authority: the report\'s owners, or the session that is currently owed the hand-off (nobody else can pre-empt a delivery that already arrived).',
     parameters: {
@@ -840,7 +854,7 @@ export function registerReportTools(
     },
   })))
 
-  disposers.push(ctx.tools.register(defineTool({
+  disposers.push(register(defineTool({
     name: 'report_handover',
     description: 'Hand a session\'s ledger assets to a successor, as one recorded act, when that session is retiring or has already gone. It first enumerates what the session holds — open reports it owns, checkouts its ownership is keeping alive, and hand-offs it was addressed with but never received — then moves what it can and reports exactly what it left. Two modes, chosen by who calls it: when SOURCE is the caller, the departing session performs the handover (it may close the reports it lists in `close`, transfer every unpaid hand-off, and release its checkout claims; the successor then claims or continues). When SOURCE is another session, the caller is the successor taking over: it becomes a co-author of each of that session\'s open reports — co-authorship is the only way authority is acquired here, and it is always a recorded hop — and then moves the unpaid hand-offs it can. Either way it records one `task: handover` report listing what was found and what was done, so a retirement is a fact in the ledger rather than an absence. Checkouts are never deleted: a released claim leaves the directory on disk exactly as it was.',
     parameters: {
@@ -1022,7 +1036,7 @@ export function registerReportTools(
     },
   })))
 
-  disposers.push(ctx.tools.register(defineTool({
+  disposers.push(register(defineTool({
     name: 'report_amend',
     description: 'Correct a report you own — fix a wrong subject, retag the collaboration, or amend the body — instead of opening a replacement report and losing the original transfer path. Correcting is the OWNER\'s act: only the originator or a co-author may amend, and a refusal names who to ask. What can change is deliberately narrow. The digest fields (subject, task, artifacts) are current state and are replaced, with the hop recording the old and new values verbatim. The body is a record of what agents actually said, so by default your text is APPENDED as an amendment section rather than rewriting anyone\'s words; set replace_body: true to rewrite it outright, and the hop records that you did. Recipients, co-authorship, and thread links can never be edited here — they come from the transfer path itself, so the only way to change them is another send/cc/contribute. Amending a closed report reopens it. Amending with values that already match is refused rather than reported as a successful no-op, so the record never gains an empty correction.',
     parameters: {
@@ -1057,7 +1071,7 @@ export function registerReportTools(
     },
   })))
 
-  disposers.push(ctx.tools.register(defineTool({
+  disposers.push(register(defineTool({
     name: 'peer_list',
     description: 'List the agents you can work with, and how each one relates to you: your parent and ancestors, the agents you delegated to, your siblings, the peers you started, and the agents the ledger shows you have exchanged reports with. Each row tells you whether that agent is resident right now — a resident one receives a report immediately, an absent one has the hand-off held for it. Use this to find the session id you need before addressing a report, instead of guessing or giving up because you do not know who is around.',
     parameters: {
@@ -1090,7 +1104,7 @@ export function registerReportTools(
     },
   })))
 
-  disposers.push(ctx.tools.register(defineTool({
+  disposers.push(register(defineTool({
     name: 'peer_start',
     description: 'Use this when the work needs a partner that outlives this turn — a peer, not a subordinate: a root session with its own lifecycle. For a bounded subtask, delegate with `subagent` instead. A peer can keep its own context across days, so it is the right move when the work is long-running or when a task should not be nested under you. This creates the session, records that you started it (which is what later lets you address it directly), and hands it the task as a REPORT — so the assignment is durable and traceable, and the peer can answer by contributing to that same report. Pass `report` to hand over a report you already wrote instead: nothing new is authored, and the peer starts in that report\'s checkout when it has one — the alternative to the duplicate assignment stub. Pass `parent` to hang a new assignment report under an existing one. It also names the session it creates — after `name`, or after the assignment subject when no name was given — because the harness titles sessions from human prompts only, and without this the peer would stay untitled in the session list. The peer inherits your composition, model route, and current permission state (sandbox mode, approval policy, preset), and the output reports the permission state it actually got. The output also reports what became of the peer\'s first turn (running, already ended, or failed): a delivered digest proves only that the peer is resident, never that work started. Do not use this as a cheaper subagent. It only creates; it cannot wake an existing session (that is peer_wake).',
     parameters: {
@@ -1225,7 +1239,7 @@ export function registerReportTools(
     },
   })))
 
-  disposers.push(ctx.tools.register(defineTool({
+  disposers.push(register(defineTool({
     name: 'peer_wake',
     description: 'Use this when a peer you started has gone non-resident while the ledger still owes it a hand-off: the session is resumed through the host, then every held hand-off is delivered, so the work continues instead of sitting in a durable inbox until someone opens that session by hand. Only the session that started the peer may wake it (peer_list shows the ones you started), and the wake spends no peer budget. It refuses when nothing is owed — loading a partner to deliver nothing spends its context and demonstrates nothing — and when the resume itself fails it says so instead of queueing silently: the hand-offs stay owed, and report_transfer / report_handover are how to take them over.',
     parameters: {

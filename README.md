@@ -136,6 +136,16 @@ report_attention(report="R-0007")  # 撤回这个问题；结案也会自动撤�
 
 需要纵览时用 `report_list({ task: "read-path" })` 把一次协作跨会话拉到一起，或用 `report_list({ thread: "R-0034" })` 看一份汇报所在的整条线（根、子项与各自状态）；需要知道"还有谁在线、跟我什么关系"用 `peer_list`。
 
+## 与 Agent Teams 的关系
+
+DSH 原生 Agent Teams 的共享任务板负责同一棵 subagent 树内的任务归属、依赖和完成；账本不与它同步，也不把每个子任务都变成汇报。两边各有各的状态：原生任务 `completed` 不等于 `report_close`，账本结案也不改变任务板。
+
+- **Team 开启时**：插件在每次组装提示词时读取可选的原生服务，自动切换到简短的"账本只做补充"协议。树内任务走 `team_task_*`、`send_message` 和原生完成通知；账本只承载跨树或独立会话的交接、需要签收的交付、重要决策和长期可回查的记录。被委派的子代理不再被要求为普通子任务主动建账。关闭 Team 后，下一次组装恢复独立协议，无需重载插件；没有 Agent Teams 的 DSH 版本或读取失败时同样回退到独立协议。
+- **Team 未开启时**：账本仍是独立可用的跨轮、跨会话交接工具，不需要为了使用账本打开 Team。
+- **偶尔使用多智能体**：在配置里设 `footprint: occasional`。它不依赖 Team，只注册 8 个基础工具（`report_author`、`report_contribute`、`report_send`、`report_read`、`report_list`、`report_ack`、`report_close`、`peer_list`）并使用更短的独立提示词。同伴创建/唤醒、工作区租约、修正、转移和退役移交等高级工具不在这个预设里，需要时改回 `full`。默认是 `full`，现有部署的行为不变；`occasional` 不能与 `worktree.enabled: true` 同用。
+
+`footprint` 是部署级开关，修改后重载插件生效；Team 检测是每次提示词组装读取的，不需要额外配置。两种预设共享同一份磁盘账本、投递机制和只读界面。
+
 ## 它是怎么组织的
 
 **汇报是两层结构。**
@@ -211,6 +221,7 @@ reports/R-0001.route.jsonl   append-only 传递路径，一行一跳
       name: 'dsh-report-ledger'
       config:
         announceToAgent: true    # 默认 true；false 则不注入提示词段，也不启用动态上报上下文
+        footprint: full          # full（默认）| occasional（偶尔多代理的轻量工具面）
         maxPeersPerAgent: 8      # 一个会话终身的同伴名额
         worktree:
           enabled: false         # 总开关；关闭时相关工具与参数都不出现
@@ -218,7 +229,8 @@ reports/R-0001.route.jsonl   append-only 传递路径，一行一跳
 
 | 键 | 默认 | 说明 |
 |---|---|---|
-| `announceToAgent` | `true` | 是否启用向模型展示的账本提示：两段 `systemPrompt` 静态段（协议 + 伙伴契约）、动态上下文 `plugin:report-ledger:outstanding`，以及后台快照预热/刷新；`false` 全部关闭，工具与投递不受影响（见 [设计](docs/design.md)） |
+| `announceToAgent` | `true` | 是否启用向模型展示的账本提示：两段按每次组装求值的 `systemPrompt` 段（协议 + 伙伴契约，随 Team 模式选择全量独立版或团队伴随版）、动态上下文 `plugin:report-ledger:outstanding`，以及后台快照预热/刷新；`false` 全部关闭，工具与投递不受影响（见 [设计](docs/design.md)） |
+| `footprint` | `full` | 部署级模型工具面：`full` 保留全部账本／同伴工具；`occasional` 只注册基础发现和汇报工具并使用短版独立提示词（Team 开启时仍使用团队伴随协议），适合不常使用多智能体的部署。不可与 `worktree.enabled: true` 同用；账本文件、投递与只读界面不变 |
 | `maxPeersPerAgent` | `8` | `peer_start` 的终身额度；超限是明确的工具错误，不是静默拒绝 |
 | `worktree.enabled` | `false` | 开启后一份汇报可拥有自己的 git 检出，见 [工作区](docs/worktree.md) |
 | `worktree.root` | 仓库同级 `.dsh-worktrees/<仓库名>/` | 检出根目录 |
@@ -272,7 +284,7 @@ web profile 里多两处：
 ```sh
 pnpm build        # 三个产物：lib/index.js（宿主半）、lib/client.js（浏览器半）、
                   # dev/bundle/lib/index.js（开发者附加包，不发布）
-pnpm test         # 十九套确定性检查，1352 项断言（不需要 DSH，不碰真实账本）
+pnpm test         # 十九套确定性检查，1397 项断言（不需要 DSH，不碰真实账本）
 pnpm check        # 完整本地门禁：typecheck + test + test:tools
 ```
 
@@ -281,4 +293,3 @@ pnpm check        # 完整本地门禁：typecheck + test + test:tools
 ## 许可
 
 MIT。第三方声明见 [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md)。
-
